@@ -1,6 +1,10 @@
 # 一次实验，只改一件事
 
-先保存一份模型，记下遮挡前的练习均分。只遮住下表中的一条信息，不继续训练，观察同一个模型在三场练习里的新均分，然后重新打开这条信息。遮挡是把对应输入置为零。分数没降也有价值，可能还有其他线索。
+先在「我来出题」中点或拖动画面，松手让 AI 挑战。点「训练 1 代」看组队、试练、选拔、同题复测。可暂停、调速或「重看这一代」。重看不会多练一代。先保存模型，再选一个实验。
+
+## 遮住一条信息
+
+切到「自动示范」，记下三场平均分。遮住下表中的一条信息，相当于把对应输入置为零。期间不训练，观察同一选手在相同三场里的成绩，再恢复「全部看见」。分数没降也值得讨论，它还看到了哪些线索？
 
 | 项目 | 试着遮住 | 可以问孩子 | 自由创作的起点 |
 |---|---|---|---|
@@ -11,21 +15,36 @@
 | 火箭 | 纵向速度 | 飞到星环和停在星环里有什么不同？ | 比赛看谁停得更稳 |
 | 乒乓球手 | 球的上下速度 | 反弹以后，球拍还跟得上吗？ | 改球拍长度或加入惯性 |
 
-进阶对照可以比较 10% 和 65% 的变异率。两次使用相同的训练编号，都从重新来过的同一初始状态开始，其他设置完全相同，各训练 10 代。导出两份模型，导入其中一个做自己的选手，另一份当对手。新题测试比练习分更能说明能否应付新场景。只用一组结果不下普遍结论。
+守门员只左右移动。比较两次射门时改变左右落点，改变射门高度只影响视觉效果。
+
+## 比较两种变异率
+
+两次都用相同的训练编号从第 0 代开始，保持默认 16 名选手，均用自动示范，不另外出题。只把后代的参数变异率从 10% 改为 65%。每次点「训练 1 代」，两组练同样多代，各保存一份模型。导入一份作为自己的选手，另一份作为对手，用新赛题号比较。一个结果不够说明哪种方法总是更好。
+
+## 三种成绩怎么算
+
+- **选拔**用三个固定场景的训练适应度。默认取平均值。「照顾最弱一场」用 35% 平均值加 65% 最低值。带题训练时，这部分占 75%，最新一道手动题得分占 25%。
+- **三场平均分**只看优胜者在三个固定场景的游戏得分。它不一定每代都涨。
+- **比赛**只看同项目双方在相同五场新题上的游戏均分，满分 100。赛题号只决定这些新场景，不参与选拔。
 
 ## 给协助运行的 Codex
 
-在作品目录用本机 Node 运行以下逻辑，按学生的选择换掉 ID。没有 Node 时走浏览器即可。导出用新文件名，不覆盖原文件。
+在作品目录（完整包中为 `AI-Game-Coach/ai-game-coach/assets/lab`）将以下代码传给 `node --input-type=module` 的标准输入。没有 Node 时使用浏览器。示例给守门员射一球，练一代再射同一球。按学生选择更换项目 ID 和画布坐标。导出使用新文件名。
 
 ```js
-for (const file of ['coach','flight','explore','sports']) require('./'+file+'.js')
-const team = new Coach.Team('bird')
+for (const file of ['coach','flight','explore','sports']) await import('./'+file+'.js')
+const id = 'keeper'
+const team = new Coach.Team(id)
+const game = Games[id]
+const task = game.challenge
+const target = task.aim(720, 210)
+const attempt = m => task.result(Coach.run(game, m.weights, target, m.disabled))
 const before = team.model()
-for (let i = 0; i < 5; i++) team.evolve()
-console.log(team.history, Coach.race(team.model(), before, 8))
-require('node:fs').writeFileSync('coach-bird-5.json', JSON.stringify(team.model()), {flag:'wx'})
+team.evolve(target)
+const after = team.model()
+console.log(attempt(before), attempt(after), team.history, Coach.race(after, before, 8))
+const {writeFileSync} = await import('node:fs')
+writeFileSync('coach-'+id+'-1.json', JSON.stringify(after), {flag:'wx'})
 ```
 
-载入时用 `Coach.parse(文件文本, 项目ID)` 校验，`new Coach.Team(项目ID, 校验结果)` 可接着训练。文件保存的是领先选手的网络参数、项目、训练编号、代数和遮挡设置。群体、练习历史、变异率和选拔偏好不会写入文件。导入后从该选手重建群体，不能保证和不中断训练的结果完全相同。
-
-训练用三个固定场景，按训练适应度挑选。练习分是选中模型在三个场景的平均成绩。比赛只计算游戏分，分值范围 0 到 100。不同项目和不同难度不能横比。赛题号只用于生成五个独立测试场景，不参与训练。
+用 `Coach.parse(文件文本, 项目ID)` 校验新旧版模型，再用 `new Coach.Team(项目ID, 校验结果)` 继续。文件保存项目、训练编号、代数、遮挡设置和 44 个网络参数。缺少训练编号的旧模型默认使用 43。重新载入会从优胜者组队，不恢复原群体、手动题、练习历史、变异率或选拔偏好，后续结果可能与连续训练不同。

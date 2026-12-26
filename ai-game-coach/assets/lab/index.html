@@ -17,7 +17,7 @@
     <div class="hero">
       <div><p class="kicker">AI 训练营　/　项目选择</p>
         <h1>今天，我来训练一个 <em>AI</em></h1>
-        <p>选一个项目，看它第一次出手。训练几代后，和同学比一场。</p>
+        <p>你来出题，AI 来挑战。一次只练一代，看它怎么进步。</p>
       </div>
       <div class="steps"><span>01 选项目</span><i>→</i>02 训练<i>→</i>03 比赛</div>
     </div>
@@ -33,23 +33,40 @@
     <div class="training">
       <div>
         <div class="heading"><h2 id="gameName"></h2><span id="gameGoal"></span></div>
-        <div class="screen">
-          <canvas id="arena" width="960" height="540" aria-label="当前选手在练习场的表现"></canvas>
+        <div class="modes">
+          <div class="pair"><button id="manual" aria-pressed="true">我来出题</button><button id="auto" aria-pressed="false">自动示范</button></div>
+          <label id="site" hidden>练习场 <select id="course" aria-label="切换练习场"><option value="0">01</option><option value="1">02</option><option value="2">03</option></select></label>
+          <span id="gesture"></span>
+        </div>
+        <div class="screen" id="playfield">
+          <canvas id="arena" width="960" height="540" tabindex="0" aria-label="在画面里点击或拖动出题。键盘使用方向键和空格键。"></canvas>
           <div class="hud"><span id="watch"></span><span id="live"></span></div>
+          <div id="outcome" hidden></div>
+          <div id="movieBar" hidden><div id="progress"></div></div>
         </div>
         <div class="transport">
-          <button class="soft" id="freeze">暂停回放</button><button class="soft" id="replay">重新看</button>
-          <label>练习场 <select id="course" aria-label="切换练习场"><option value="0">01</option><option value="1">02</option><option value="2">03</option></select></label>
+          <button class="soft" id="replay">同题再试</button><button class="soft" id="freeze">暂停</button>
           <button class="soft" id="speed">1×</button>
+          <button class="link" id="film" disabled>重看这一代</button>
         </div>
         <div class="guidebox"><strong id="callout"></strong><p id="tip"></p></div>
       </div>
       <aside class="panel">
+        <div id="record">
         <div class="panelTop"><h3>我的训练记录</h3><button class="link" id="reset">重新来过</button></div>
         <div class="stats"><div><span>训练代数</span><b id="gen"></b></div><div><span>三场平均分</span><b id="points"></b></div></div>
         <canvas id="trend" width="640" height="132" aria-label="练习平均分的变化"></canvas>
         <p class="caption" id="report"></p>
-        <div class="controls"><button id="train" class="primary"></button><button id="single" class="soft">练 1 代</button></div>
+        </div>
+        <div id="lesson" hidden>
+          <div class="panelTop"><h3 id="episode"></h3><span class="caption" id="stamp"></span></div>
+          <div id="chapters"><span>组队</span><span>试练</span><span>选拔</span><span>复测</span></div>
+          <div id="board"></div>
+          <strong id="stageName"></strong>
+          <p id="explain" aria-live="polite"></p>
+        </div>
+        <div id="resultBox" hidden></div>
+        <button id="train" class="primary">训练 1 代</button>
         <button id="race" class="dark">进入挑战赛　→</button>
         <div class="filing"><button id="save" class="link">↓ 保存模型</button><button id="load" class="link">↑ 继续训练</button></div>
       </aside>
@@ -63,12 +80,12 @@
       <section class="inset">
         <h3>试着改变一条训练规则</h3>
         <div class="fields">
-          <label>每代选手<select id="count"><option value="16">16 个</option><option value="48" selected>48 个</option><option value="96">96 个</option></select></label>
+          <label>每代选手<select id="count"><option value="16" selected>16 个</option><option value="48">48 个</option><option value="96">96 个</option></select></label>
           <label>参数变异率<select id="rate"><option value="0">0%</option><option value="0.1">10%</option><option value="0.25" selected>25%</option><option value="0.65">65%</option></select></label>
           <label>选拔目标<select id="objective"><option value="mean">平均表现好</option><option value="steady">照顾最弱一场</option></select></label>
           <label>遮住一条信息<select id="blind"></select></label>
         </div>
-        <p class="caption" id="experiment">每代会保留领先者，加入新手，再让后代随机改变参数。变异率只影响后代。</p>
+        <p class="caption" id="experiment">从上一代的优胜者中选父母，复制大脑并微调。新手随机加入。变异率只影响后代。</p>
         <div class="seedrow"><span id="seed"></span><button id="changeSeed" class="link">换编号做对照</button></div>
       </section>
     </div>

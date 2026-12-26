@@ -36,6 +36,18 @@
     s.x = clip(s.x + s.vx, 74, 886);
     s.y = clip(s.y + s.vy, 57, 468);
     s.closest = Math.min(s.closest, dist(s));
+    if (s.target) {
+      // 同一道手动题只考一颗食物，第一次吃到时停下，保留星光作反馈。
+      const reached = s.closest <= BITE;
+      s.eaten = reached ? 1 : 0;
+      s.flash = reached ? 10 : 0;
+      s.done = reached || s.tick >= TASK_TIME;
+      s.detail = reached ? '吃到食物' : s.done ? '还差一点' : '正在找食物';
+      s.score = reached ? 90 + 10 * (1 - s.tick / TASK_TIME)
+        : 90 * (s.initial - s.closest) / (s.initial - BITE);
+      s.fitness = s.score;
+      return;
+    }
     if (s.flash) s.flash--;
     if (s.closest <= BITE) {
       s.flash = 17;
@@ -80,14 +92,36 @@
     s.closest = Math.min(s.closest, d);
     s.landed = d < RADIUS && speed < SAFE_SPEED ? s.landed + 1 : 0;
     s.record = Math.max(s.record, s.landed);
-    s.done = s.landed === HOLD || s.tick >= SPACE_TIME;
+    const time = s.target ? TASK_TIME : SPACE_TIME;
+    s.done = s.landed === HOLD || s.tick >= time;
     // 先接近，再刹车，最后比较停靠用时。
     const braking = clip(1 - (speed - SAFE_SPEED) / 8, 0, 1);
     s.bestBrake = Math.max(s.bestBrake || 0, clip((150 - d) / 85, 0, 1) * braking);
-    s.score = s.landed === HOLD ? 85 + 15 * (1 - s.tick / SPACE_TIME)
+    s.score = s.landed === HOLD ? 85 + 15 * (1 - s.tick / time)
       : 50 * (1 - s.closest / s.initial) + 15 * s.bestBrake + 20 * s.record / HOLD;
     s.fitness = s.score;
     s.detail = s.landed === HOLD ? '停靠成功' : s.landed ? '正在停稳' : d < RADIUS ? '需要减速' : '正在接近星环';
+    if (s.target && s.done && s.landed < HOLD) s.detail = s.closest < RADIUS ? '没能停稳' : '未进入星环';
+  }
+
+  // 手动出题和重放用同一个起点，目标不能与出发区重合。
+  const TASK_TIME = 210, HOME_X = 240, HOME_Y = 270, CLEARANCE = 142;
+  function aimPoint(x, y, margin) {
+    x = clip(x, margin, 960 - margin);
+    y = clip(y, margin, 540 - margin);
+    const dx = x - HOME_X, dy = y - HOME_Y;
+    if (Math.hypot(dx, dy) < CLEARANCE) {
+      const angle = Math.atan2(dy, dx);
+      x = HOME_X + CLEARANCE * Math.cos(angle);
+      y = HOME_Y + CLEARANCE * Math.sin(angle);
+    }
+    return {x, y};
+  }
+  function setTask(s, point) {
+    s.x = HOME_X; s.y = HOME_Y;
+    s.goal = s.target = point;
+    s.initial = s.closest = dist(s);
+    return s;
   }
 
   // 背景只绘制一次。训练时只更新数值，不需要页面和画布。
@@ -195,7 +229,7 @@
       const x=66+(i*293)%845+6*Math.sin(t+i);
       bubble(c,x,464-((i*127+t*28)%441),i%4===0?10:4);
     }
-    if(s.eaten<MEALS) {
+    if(s.eaten < (s.target ? 1 : MEALS)) {
       c.save(); c.translate(s.goal.x,s.goal.y);
       halo(c,0,0,86,'#fff2808a');
       oval(c,0,0,24+wave,24+wave,'#c38418');
@@ -278,7 +312,7 @@
     c.save(); space(c);
     const t=s.tick/60, goal=s.goal, distNow=dist(s);
     c.lineCap='round'; c.lineJoin='round';
-    if(distNow>135) {
+    if(distNow>135 && !(s.target && !s.tick)) {
       c.save(); c.strokeStyle='#eee3ff83'; c.lineWidth=3; c.setLineDash([2,14]); c.lineDashOffset=-s.tick*.7;
       c.beginPath(); c.moveTo(s.x,s.y); c.lineTo(goal.x,goal.y); c.stroke(); c.restore();
     }
@@ -316,6 +350,42 @@
     shape(c,'M-21 0Q-31 -7 -63 -2L-64 2Q-31 7 -21 0Z','#fc6b57',ink,2); c.restore();
   }
 
+  function reticle(c, target, r, tint) {
+    const dx = target.x - HOME_X, dy = target.y - HOME_Y;
+    const angle = Math.atan2(dy, dx), length = Math.hypot(dx, dy);
+    c.save(); c.translate(target.x, target.y);
+    c.lineCap = 'round';
+    c.save(); c.rotate(angle);
+    for (let d = r + 19; d < length - 74; d += 18) {
+      oval(c,-d,0,4,4,'#19324c66'); oval(c,-d,-1,3,3,'#fffbe5');
+    }
+    c.restore();
+    for (let i=0;i<4;i++) {
+      c.rotate(Math.PI/2);
+      c.beginPath(); c.arc(0,0,r,-.32,.32);
+      c.lineWidth=9; c.strokeStyle='#12224582'; c.stroke();
+      c.lineWidth=4; c.strokeStyle=tint; c.stroke();
+      c.beginPath(); c.moveTo(r-6,0); c.lineTo(r+6,0); c.stroke();
+    }
+    c.restore();
+  }
+
+  function ghostFish(c,s,color) {
+    c.save(); c.translate(s.x,s.y); c.scale(s.face,1); c.rotate(s.vy*.056);
+    c.lineJoin='round';
+    shape(c,'M-11 0L-27 -11L-24 0L-27 11Z',color,'#103355',1.5);
+    oval(c,2,0,18,12,color); c.stroke();
+    oval(c,10,-2,4,4,'#fffbea'); oval(c,11,-2,2,2,'#103355');
+    c.restore();
+  }
+  function ghostRocket(c,s,color) {
+    c.save(); c.translate(s.x,s.y); c.rotate(s.angle); c.lineJoin='round';
+    shape(c,'M-11 -5L-32 0L-11 5Z','#ffcf64');
+    shape(c,'M-8 -7L-18 -14L-15 0L-18 14L-8 7Q7 12 23 0Q7 -12 -8 -7Z',color,'#362255',1.5);
+    oval(c,4,0,4,4,'#e4ffff'); c.stroke();
+    c.restore();
+  }
+
   Object.assign(globalThis.Games, {
     fish: {
       name:'AI 小鱼', goal:'游向发光的食物，尽快吃完 6 颗。',
@@ -323,7 +393,18 @@
       actions:'左右、上下摆尾', idea:'让食物随洋流漂动，试试小鱼能追上几颗。',
       limit:FISH_TIME, create:reef,
       sense:s=>[offset(s.goal.x-s.x),offset(s.goal.y-s.y),s.vx/6,s.vy/6],
-      step:swim, draw:drawFish
+      step:swim, draw:drawFish, ghost:ghostFish,
+      challenge:{
+        label:'投放食物', hint:'点一下海水投食，看看小鱼能不能吃到。',
+        aim:(x,y)=>aimPoint(x,y,60),
+        create(target) {
+          const s = setTask(reef(0), aimPoint(target.x,target.y,60));
+          s.meals = [s.goal]; s.detail = '等你投食';
+          return s;
+        },
+        guide:(c,target)=>reticle(c,target,44,'#fff9b5'),
+        result:s=>s.eaten ? '吃到了！用时 ' + (s.tick/60).toFixed(1) + ' 秒。' : '没吃到，最近还差 ' + Math.ceil(s.closest-BITE) + ' 像素。'
+      }
     },
     rocket: {
       name:'AI 火箭', goal:'飞进星环，减速停稳 0.4 秒。',
@@ -331,7 +412,19 @@
       actions:'左右、上下喷气', idea:'把星环缩小一些，看看火箭还能不能停稳。',
       limit:SPACE_TIME, create:launch,
       sense:s=>[offset(s.goal.x-s.x),offset(s.goal.y-s.y),s.vx/8,s.vy/8],
-      step:steer, draw:drawRocket
+      step:steer, draw:drawRocket, ghost:ghostRocket,
+      challenge:{
+        label:'放置星环', hint:'点一下太空放置星环，让火箭进圈停稳。',
+        aim:(x,y)=>aimPoint(x,y,96),
+        create(target) {
+          const s = setTask(launch(0), aimPoint(target.x,target.y,96));
+          s.detail = '等待发射';
+          return s;
+        },
+        guide:(c,target)=>reticle(c,target,87,'#fff198'),
+        result:s=>s.landed === HOLD ? '停靠成功！用时 ' + (s.tick/60).toFixed(1) + ' 秒。'
+          : s.closest < RADIUS ? '进圈了，但没停稳 0.4 秒。' : '时间到，火箭还没进圈。'
+      }
     }
   });
 })();

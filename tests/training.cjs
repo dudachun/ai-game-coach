@@ -34,3 +34,35 @@ for(const id of Coach.names){
   loaded.evolve();assert.equal(loaded.generation,11);
   console.log(game.name, m.avgB, '→', m.avgA);
 }
+
+// One generation, a student's actual exercise, and a disjoint class contest.
+for (const id of Coach.names) {
+  const team=new Coach.Team(id), game=team.game;
+  for (const [x,y] of [[0,0],[480,270],[714,194],[960,540]]) {
+    const aim=game.challenge.aim(x,y);
+    const prev=team.model(), prior=Coach.race(prev,prev,37);
+    const lesson=team.prepare(aim);
+    assert.deepEqual(team.model(),prev);
+    assert.equal(lesson.entrants.length,16);
+    const normal=team.prepare();
+    for (const [idx,row] of lesson.entrants.entries()){
+      assert.deepEqual(row.w,normal.entrants[idx].w);
+      const s=Coach.run(game,row.w,aim,prev.disabled);
+      assert(s.done && Number.isFinite(s.score) && s.score>=0 && s.score<=100);
+      assert.equal(s.tick,row.ticks);
+      assert.equal(row.extra,s.score);
+      assert.equal(row.value,.75*normal.entrants[idx].value+.25*s.score);
+      assert.deepEqual(row.w,JSON.parse(JSON.stringify(row.w)));
+    }
+    team.accept(lesson);
+    assert.throws(()=>team.accept(lesson));
+    assert.equal(team.generation,prev.generation+1);
+    assert.equal(lesson.ranked[0].extra,Coach.run(game,team.model().weights,aim).score);
+    assert.deepEqual(Coach.race(prev,prev,37),prior);
+  }
+}
+const goalie=new Coach.Team('keeper',null,43), shot=goalie.game.challenge.aim(714,194);
+assert.equal(Coach.run(goalie.game,goalie.best.w,shot).hits,0);
+goalie.evolve(shot);
+assert.equal(Coach.run(goalie.game,goalie.best.w,shot).hits,1);
+console.log('All interactive exercises, selection, replay and one-kick example passed.');

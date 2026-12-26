@@ -110,3 +110,62 @@ textarea{display:block;width:100%;min-height:125px;background:var(--paper);borde
 .seedrow .link{font-size:13px;color:var(--clay)}
 #dialogBody label{display:block;margin-top:12px}
 @media(min-width:980px){.shelf .brain{height:184px}.shelf .brain canvas{height:150px}.shelf .brain>div{line-height:2.75}}
+/* A live field on the left, a synchronized coach on the right. */
+.modes,.pair,#chapters,.numbers,#record{display:flex;align-items:center;gap:9px}
+.modes{margin-bottom:13px;justify-content:space-between;font-size:14px;color:var(--muted)}
+.pair{border:1px solid var(--line);padding:3px;border-radius:11px;background:#eae4da;gap:2px;flex-shrink:0}
+.pair button{padding:6px 13px;border-radius:8px;font-size:14px;font-weight:650}
+.pair button[aria-pressed=true]{background:var(--white);color:var(--clay);box-shadow:0 1px 3px #3028101c}
+#gesture{flex:1;text-align:right;color:#675346;font-weight:540}
+#site select{padding:5px}
+#playfield.manual canvas{cursor:crosshair;touch-action:none}
+#arena:focus-visible{outline-offset:-4px}
+.hud{inset:9px 12px auto}.hud span{font-size:13px;line-height:1.4}
+#outcome{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);color:white;font-size:clamp(12px,1.18vw,17px);font-weight:680;background:#202221e3;border-radius:12px;padding:8px 16px;max-width:95%;width:max-content;pointer-events:none}
+#movieBar{position:absolute;bottom:0;left:0;right:0;background:#17161988;height:6px}
+#progress{height:100%;width:0;background:#ffd665}
+#film{margin-left:auto;color:var(--clay);background:transparent}
+#record{align-items:stretch;flex-direction:column;gap:12px}
+#chapters{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:13px 0 18px}
+#chapters span{font-size:14px;border-bottom:3px solid var(--line);padding:5px 0;text-align:center;color:var(--muted)}
+#chapters .on{border-color:var(--clay);font-weight:bold;color:var(--clay)}
+#chapters .done{border-color:var(--ink)}
+#stageName{display:block;font-size:19px;margin-top:13px}
+#explain{font-size:14px;margin-top:5px;line-height:1.6}
+#lesson{min-height:326px}
+#board{min-height:106px;display:flex;flex-direction:column;justify-content:center;gap:7px}
+#board .gene{display:grid;grid-template-columns:repeat(11,1fr);gap:5px}
+.gene i{background:#e3dcd2;border-radius:3px;height:16px}
+.gene i.changed{background:#b3573e}
+#board .botgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.botgrid b{display:block;text-align:center;font:600 12px/1.8 ui-monospace,monospace;background:#197169;color:#fff;border-radius:5px}
+.botgrid b.final{color:var(--ink);background:#e8e0d5}
+.botgrid b.large{line-height:12px;font-size:10px}
+#board .barline{display:grid;grid-template-columns:42px 1fr 58px;align-items:center;gap:9px;font-weight:650;font-size:14px}
+.barline div{background:#e9e3d8;border-radius:5px;height:12px;overflow:hidden}
+.barline i{background:#a89b8c;display:block;height:100%;transform-origin:left}
+.barline:first-child i{background:var(--clay)}
+.numbers{font-size:26px;line-height:1.25;font-weight:650;justify-content:space-around}
+.numbers small{display:block;color:var(--muted);font-size:13px;font-weight:500}
+.numbers b:last-child{color:var(--clay)}
+#resultBox{padding:12px 14px;background:#f6f0e7;border-radius:12px;font-size:14px;color:#5b5149}
+#resultBox b{display:block;color:#924431;margin-bottom:3px}
+#playfield,#outcome{user-select:none}
+#lab .heading{margin-bottom:10px}
+#lab .training{align-items:start}
+#lab .panel{gap:12px}
+#lab .playing #movieBar{display:block}
+@media(max-width:1000px){.modes{flex-wrap:wrap}#gesture{flex:1 0 235px;text-align:left}}
+@media(max-width:800px){
+ #lab .training{gap:9px}#lab .subhead{padding:8px 0}#gesture{font-size:13px}
+ #lab .panel{gap:10px}#lab .transport{margin:8px 0;gap:5px}
+ #lab .transport button{font-size:13px;padding:7px 9px}
+ #lab .transport #film{padding:5px}
+ #record{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #record .panelTop,#report{grid-column:span 2}#report{min-height:auto}
+ #record .stats b{font-size:22px}#record .stats span{font-size:12px}#record .stats{gap:6px}#record #trend{align-self:center}
+ #lesson{min-height:0}#board{min-height:64px}#stageName{font-size:16px;margin-top:6px}#chapters{margin:3px 0 6px}#explain{font-size:13px}
+ #lab .guidebox{padding:7px 10px}#lab .guidebox p{font-size:13px}#lab .guidebox strong{font-size:14px}
+ .hud{inset:6px 6px auto}.hud span{font-size:11px}
+}
+@media(max-width:480px){#gesture{flex-basis:100%}.modes{gap:5px;margin-bottom:8px}#lab .heading{margin-bottom:5px}#outcome{padding:5px 9px}#lab .transport button{font-size:12px;padding:6px}}

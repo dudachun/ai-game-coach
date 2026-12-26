@@ -17,7 +17,7 @@
   const version = 'ai-game-coach/1';
   const clamp = x => Math.max(-5,Math.min(5,x));
   const createBrain = random => Array.from({length:44}, () => random()*2-1);
-  const initial = (id,seed=43) => createBrain(GameRng(seed+names.indexOf(id)*117));
+  const initial = (id,seed=id==='keeper'?45:id==='pong'?146:43) => createBrain(GameRng(seed+names.indexOf(id)*117));
   const avg = vals => vals.reduce((sum, v) => sum+v, 0) / vals.length;
   // 4 observations -> 6 hidden units -> 2 outputs. One-axis games use output 0.
   function act(w, obs, disabled=-1, trace=null) {
@@ -32,7 +32,7 @@
     return [Math.tanh(a),Math.tanh(b)];
   }
   function run(game, w, seed, disabled=-1) {
-    const s=game.create(seed);
+    const s=typeof seed==="object"?game.challenge.create(seed):game.create(seed);
     for (let t=0; !s.done && t<game.limit; t++) {
       const out=act(w,game.sense(s),disabled);
       game.step(s,out[0],out[1]);
@@ -54,7 +54,7 @@
       this.seed=model?.trainingSeed??seed;
       this.generation=model?.generation??0;
       this.disabled=model?.disabled??-1;
-      this.count=48;
+      this.count=16;
       this.rate=0.25;
       this.objective='mean';
       this.origin=initial(id);
@@ -66,24 +66,42 @@
       this.history=[this.best.score];
       this.fresh=true;
     }
-    evolve() {
-      const rng=GameRng(Math.imul(this.generation+1, 2354157)+this.seed);
-      const group=this.parents.slice(0,2);
-      const randomCount=this.fresh?Math.floor(this.count*.8):Math.floor(this.count*.08);
-      for(let i=0;i<randomCount;i++)group.push(createBrain(rng));
+    // A lesson can pause between forming a population and keeping the winners.
+    // No generation or parent changes until accept() is called.
+    prepare(target=null) {
+      const rng=GameRng(Math.imul(this.generation+1,2354157)+this.seed);
+      const group=this.parents.slice(0,2).map(w=>({w,kind:'保留',diff:[]}));
+      const beginners=Math.max(1,Math.floor(this.count*(this.fresh ? .25 : .08)));
+      for(let i=0;i<beginners;i++)group.push({w:createBrain(rng),kind:'新手',diff:[]});
       while(group.length<this.count){
-        const parent=this.parents[Math.floor(rng()*this.parents.length)];
-        const scale=.13+.68*rng();
-        group.push(parent.map(x => rng()<this.rate ? clamp(x+scale*(rng()*2-1)) : x));
+        const base=this.parents[Math.floor(rng()*this.parents.length)], scale=.13+.68*rng();
+        const w=base.map(x=>rng()<this.rate?clamp(x+scale*(rng()*2-1)):x);
+        const diff=w.flatMap((v,k)=>v===base[k]?[]:[k]);
+        group.push({w,kind:'后代',diff,base});
       }
-      const ranked=group.map(w=>rank(this.game,w,this.disabled,this.objective))
-        .sort((a,b)=>b.value-a.value || b.score-a.score);
+      const entrants=group.map(({w,kind,diff,base},i)=>{
+        const result=rank(this.game,w,this.disabled,this.objective);
+        const exercise=target?run(this.game,w,target,this.disabled):null;
+        const extra=exercise?.score??null;
+        if(target)result.value=.75*result.value+.25*extra;
+        return {...result,kind,diff,base,id:i+1,extra,ticks:exercise?.tick??0};
+      });
+      const ranked=entrants.slice().sort((a,b)=>b.value-a.value || b.score-a.score);
+      return {before:this.model(),entrants,ranked,target,keep:Math.max(3,Math.floor(this.count/6))};
+    }
+    accept(lesson) {
+      if(lesson.before.generation!==this.generation||lesson.before.game!==this.id)throw Error('这代训练已结束');
       this.generation++;
       this.fresh=false;
-      this.best=ranked[0];
-      this.parents=ranked.slice(0,Math.max(3,Math.floor(this.count/6))).map(p=>p.w);
+      this.best=lesson.ranked[0];
+      this.parents=lesson.ranked.slice(0,lesson.keep).map(p=>p.w);
       this.history.push(this.best.score);
       if(this.history.length>100)this.history.shift();
+    }
+    evolve(target=null) {
+      const lesson=this.prepare(target);
+      this.accept(lesson);
+      return lesson;
     }
     model(){
       return {format:version,game:this.id,trainingSeed:this.seed,generation:this.generation,disabled:this.disabled,weights:this.best.w.slice()};

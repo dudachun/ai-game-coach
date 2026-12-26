@@ -8,7 +8,7 @@
   // 云端石门。路过石门后再切换目标，防止尾部尚未飞出就突然拐弯。
   const birdX = 216, stride = 380, pillar = 36, birdR = 24, speed = 8;
   const clear = 96, doors = 10;
-  const gateAt = i => 565 + stride * i;
+  const gateAt = (s, i) => (s.target?.x ?? 565) + stride * i;
   const bird = {
     name: 'AI 飞行员',
     goal: '上下飞行，穿过 10 道云端石门。',
@@ -28,33 +28,74 @@
         fitness: 0, quality: 0, accuracy: 0, detail: '穿过 0 / 10 道门'};
     },
     sense(s) {
-      const i = min(s.passed, doors - 1);
+      const i = min(s.passed, s.gates.length - 1);
       return [(s.gates[i] - 270) / 140, clamp((s.y - 270) / 250), s.v / 10,
-        clamp((gateAt(i) - birdX - s.tick * speed) / stride)];
+        clamp((gateAt(s, i) - birdX - s.tick * speed) / stride)];
     },
     step(s, a) {
       if (s.done) return;
       s.tick++;
       s.v += (a * 10 - s.v) * .44;
       s.y += s.v;
-      const delta = gateAt(s.passed) - birdX - s.tick * speed;
+      const count = s.gates.length;
+      const delta = gateAt(s, s.passed) - birdX - s.tick * speed;
       const offset = abs(s.gates[s.passed] - s.y);
       const dx = max(abs(delta) - pillar, 0), dy = max(clear - offset, 0);
       s.done = s.y < birdR || s.y > 540 - birdR || dx * dx + dy * dy < birdR * birdR;
-      const progress = s.tick * speed / (gateAt(doors - 1) - birdX + pillar + birdR);
+      const progress = s.tick * speed / (gateAt(s, count - 1) - birdX + pillar + birdR);
       s.quality += max(0, 1 - offset / 180);
       // 70 分看飞行进度，30 分看穿门瞬间离中心有多近。
       if (delta <= 0 && delta > -speed) s.precision = max(0, 1 - offset / (clear - birdR));
       if (!s.done && delta < -pillar - birdR) {
         s.accuracy += s.precision;
         s.passed++;
-        s.done = s.passed === doors;
-        s.detail = '穿过 ' + s.passed + ' / ' + doors + ' 道门';
+        s.done = s.passed === count;
+        s.detail = '穿过 ' + s.passed + ' / ' + count + ' 道门';
       }
-      s.score = 35 * min(1,progress) + (35 * s.passed + 30 * s.accuracy) / doors;
+      s.score = 35 * min(1,progress) + (35 * s.passed + 30 * s.accuracy) / count;
       s.fitness = s.score + 10 * s.quality / bird.limit;
     },
-    draw: drawFlight
+    draw: drawFlight,
+    ghost(c, s, color) {
+      c.save();
+      c.translate(birdX, s.y);
+      c.rotate(s.v * .043);
+      poly(c, '#234456', -8, 1, -28, -12, -24, 3, -27, 8, -9, 10);
+      poly(c, color, -9, 1, -25, -9, -21, 3, -23, 6, -9, 8);
+      dot(c, '#234456', 0, 0, 19, 14);
+      dot(c, color, 0, 0, 16.5, 11.5);
+      poly(c, '#ffbf49', 16, -4, 26, 0, 16, 5);
+      dot(c, '#fff', 9, -3, 4);
+      dot(c, '#234456', 10, -3, 2.3);
+      dot(c, '#ffffffa0', -6, 2 - 4*sin(s.tick*.45), 8, 4);
+      c.restore();
+    },
+    challenge: {
+      label: '摆放石门',
+      hint: '拖动第一道石门，松手看小鸟能穿过几道门。',
+      aim(x,y) {
+        return {x:round(clamp(x,480,860)), y:round(clamp(y,130,410))};
+      },
+      create(target) {
+        const point = bird.challenge.aim(target.x,target.y);
+        const dy = point.y - 270;
+        // 让第二、三道门跟着第一道门起伏，避免出现飞不过去的陡坡。
+        return {...bird.create(0), target:point, gates:[point.y,270-.55*dy,270+.45*dy],
+          detail:'穿过 0 / 3 道门'};
+      },
+      guide(c, target) {
+        const {x,y} = target;
+        aimPath(c,x,y,()=>{
+          c.moveTo(birdX+62,270);
+          c.bezierCurveTo(birdX+160,270,x-150,y,x-41,y);
+        });
+      },
+      result(s) {
+        if (s.passed===s.gates.length) return '三道石门全都飞过了！';
+        if (s.y<birdR || s.y>540-birdR) return '飞出天空了！穿过了 '+s.passed+' 道门。';
+        return '撞上第 '+(s.passed+1)+' 道石门了。';
+      }
+    }
   };
 
   // 将道路中心缓存成一列采样点。训练、回放和绘制读取同一条道路。
@@ -91,13 +132,65 @@
       const offset = abs(s.x - s.road[s.tick + 18]);
       const offRoad = offset > halfRoad - halfCar;
       s.quality += max(0, 1 - offset / 100);
-      s.done = offRoad || s.tick >= finish;
+      const distance = s.distance ?? finish;
+      s.done = offRoad || s.tick >= distance;
       // 70 分看完成里程，30 分看保持在路中心的时间和精度。
-      s.score = (70 * s.tick + 30 * s.quality) / finish;
+      s.score = (70 * s.tick + 30 * s.quality) / distance;
       s.fitness = s.score + 12 * s.quality / finish;
-      s.detail = '行驶 ' + s.tick + ' / 480 米';
+      s.detail = '行驶 ' + s.tick + ' / ' + distance + ' 米';
     },
-    draw: drawRace
+    draw: drawRace,
+    ghost(c,s,color) {
+      c.save();
+      c.translate(480+(s.x-s.road[s.tick+18])*2.85,421);
+      c.rotate(-s.v*.006);
+      poly(c,'#251d37',-35,12,-35,-6,-24,-11,-17,-24,17,-24,24,-11,35,-6,35,12);
+      poly(c,color,-32,9,-32,-5,-21,-9,-16,-21,16,-21,21,-9,32,-5,32,9);
+      poly(c,'#273454',-16,-10,-12,-18,12,-18,16,-10);
+      box(c,'#fff9ce',-26,-1,12,6);
+      box(c,'#fff9ce',14,-1,12,6);
+      box(c,'#251d37',-31,11,11,4);
+      box(c,'#251d37',20,11,11,4);
+      c.restore();
+    },
+    challenge: {
+      label: '设计弯道',
+      hint: '左右拖动选转向，上下拖动改远近，松手发车。',
+      aim(x,y) {
+        // 从屏幕反推弯心里程，让准星刚好落在道路中心线上。
+        const d = round((301/(clamp(y,220,290)-120)-1)/.03);
+        return {x:round(clamp(x,254,706)), y:120+301/(1+d*.03)};
+      },
+      create(target) {
+        const point = car.challenge.aim(target.x,target.y);
+        const d = round((301/(point.y-120)-1)/.03);
+        const arc = (point.x-480)*(1+d*.03)/2.85;
+        const bend = v => .5 - .5*cos(PI * clamp(v,0,1));
+        const road = new Float64Array(350);
+        for(let i=0;i<road.length;i++) {
+          const t=i-18;
+          road[i]=arc*(bend(t/d)-1.55*bend((t-d)/68)+.55*bend((t-d-68)/48));
+        }
+        const distance = d+116;
+        return {target:point,road,x:0,v:0,tick:0,distance,quality:0,
+          done:false,score:0,fitness:0,detail:'行驶 0 / '+distance+' 米'};
+      },
+      guide(c,target) {
+        const {x,y} = target;
+        const d = round((301/(y-120)-1)/.03);
+        aimPath(c,x,y,()=>{
+          for(let t=9;t<=d;t++){
+            const k=1/(1+t*.03);
+            const sx=480+(x-480)*k*(1+d*.03)*(.5-.5*cos(PI*t/d));
+            c.lineTo(sx,120+301*k);
+          }
+        });
+      },
+      result(s) {
+        if(abs(s.x-s.road[s.tick+18])>halfRoad-halfCar) return '冲出赛道了！开了 '+s.tick+' 米。';
+        return '顺利冲线！跑完了 '+s.distance+' 米。';
+      }
+    }
   };
 
   // 绘制工具，所有尺寸使用 960 × 540 的画布坐标。
@@ -151,6 +244,35 @@
   function sparkle(c, x, y, r, color) {
     poly(c, color, x, y-r, x+r*.24, y-r*.2, x+r*.76, y, x+r*.24, y+r*.2,
       x, y+r, x-r*.24, y+r*.2, x-r*.76, y, x-r*.24, y-r*.2);
+  }
+  function aimPath(c,x,y,trace) {
+    c.save();
+    c.lineCap='round';
+    c.setLineDash([8,12]);
+    c.beginPath();
+    trace();
+    c.lineWidth=8;
+    c.strokeStyle='#15304b8c';
+    c.stroke();
+    c.lineWidth=4;
+    c.strokeStyle='#fffae8';
+    c.stroke();
+    c.setLineDash([]);
+    c.translate(x,y);
+    c.beginPath();
+    c.arc(0,0,31,0,2*PI);
+    c.lineWidth=8;
+    c.strokeStyle='#183653';
+    c.stroke();
+    c.lineWidth=4;
+    c.strokeStyle='#fffbea';
+    c.stroke();
+    for(let i=0;i<4;i++){
+      c.rotate(PI/2);
+      poly(c,'#183653',39,-12,55,0,39,12);
+      poly(c,'#ffdc56',41,-7,51,0,41,7);
+    }
+    c.restore();
   }
   function hills(c, time, base, relief, color) {
     c.beginPath();
@@ -286,8 +408,8 @@
       }
     }
     hills(c, 789+t*2.2, 500, 59, '#1e6269');
-    for (let i = 0; i < doors; i++) {
-      const x = gateAt(i) - t * speed, y = s.gates[i];
+    for (let i = 0; i < s.gates.length; i++) {
+      const x = gateAt(s,i) - t * speed, y = s.gates[i];
       if (x < -56 || x > 1016) continue;
       pillarTip(c, x, y-clear, -1);
       pillarTip(c, x, y+clear, 1);
@@ -383,6 +505,7 @@
     c.save();
     coast(c,s.tick);
     const ctr = s.road[s.tick+18];
+    const distance = s.distance ?? finish;
     function point(d) {
       const p = 1/(1+d*.03);
       const u = clamp(s.tick+18+d,0,s.road.length-1);
@@ -404,9 +527,9 @@
       strip(.935,.95, '#facbad');
       strip(-.64,-.58,'#332d472e');
       strip(.58,.64,'#332d472e');
-      if ((Math.floor(u/7)&1) && u<finish) strip(-.018,.018,'#ffcf96');
-      if(u>=finish-5 && u<finish+3) {
-        for(let j=0;j<16;j++)strip(j/8-1,(j+1)/8-1,(Math.floor((u-finish+5)/4)+j)%2 ? '#fffbe5' : '#29283c');
+      if ((Math.floor(u/7)&1) && u<distance) strip(-.018,.018,'#ffcf96');
+      if(u>=distance-5 && u<distance+3) {
+        for(let j=0;j<16;j++)strip(j/8-1,(j+1)/8-1,(Math.floor((u-distance+5)/4)+j)%2 ? '#fffbe5' : '#29283c');
       }
       back=front;
     }
