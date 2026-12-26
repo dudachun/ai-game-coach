@@ -169,3 +169,60 @@ textarea{display:block;width:100%;min-height:125px;background:var(--paper);borde
  .hud{inset:6px 6px auto}.hud span{font-size:11px}
 }
 @media(max-width:480px){#gesture{flex-basis:100%}.modes{gap:5px;margin-bottom:8px}#lab .heading{margin-bottom:5px}#outcome{padding:5px 9px}#lab .transport button{font-size:12px;padding:6px}}
+
+/* Student practice and model comparison */
+.kind{position:absolute;right:12px;top:12px;color:var(--ink);background:#fffcf1f5;border-radius:7px;padding:3px 10px;font-size:13px;font-weight:650}
+#studio .steps span{color:var(--muted);font-weight:450}
+#studio .steps span.current{color:var(--clay);font-weight:740}
+#studio .heading{margin-bottom:10px}
+#studio .modes{justify-content:flex-start;gap:14px;min-height:32px}
+#instruction{color:#50463e}
+#humanScreen{touch-action:none;user-select:none}
+#humanScreen.aim{cursor:crosshair}
+#humanScreen canvas:focus-visible{outline-offset:-4px}
+#actionLabel{pointer-events:none;position:absolute;bottom:4%;left:50%;transform:translateX(-50%);font-size:16px;padding:6px 15px;background:#18252be6;border-radius:8px;color:white;font-weight:650;max-width:96%;width:max-content;text-align:center}
+#elapsed{height:5px;position:absolute;bottom:0;left:0;background:#ffd163}
+#direction{display:flex;gap:6px;touch-action:none;user-select:none}
+#direction button{background:var(--white);border:1px solid #cdc1af;font:700 21px/1.25 system-ui;border-radius:8px;min-width:45px;min-height:39px;touch-action:none}
+#direction button.down{background:var(--ink);color:white}
+#gameBar{gap:12px;flex-wrap:wrap}
+#gameBar button{min-height:40px}
+#gameBar .primary{padding:9px 20px;font-size:15px}
+#again{color:var(--clay);margin-left:auto}
+#samples,#settings{gap:14px}
+#sampleIntro>p,#scope{color:#554e47;font-size:15px}
+.emptyLab{display:flex;gap:14px;padding:14px 0;align-items:baseline;border-bottom:1px solid var(--line)}
+.emptyLab:last-child{border:none;padding-bottom:4px}
+.emptyLab>b{font:650 14px/1.4 ui-monospace,monospace;color:var(--clay)}
+.emptyLab p,#methodNote,#roundList p{font-size:14px;color:#665f55;margin-top:4px}
+#samples .link:not(:disabled),#settings .link{color:#964834}
+#summary{font-size:15px;color:var(--ink);margin-bottom:8px}
+#summary b{font-size:23px;color:var(--clay)}
+#scatter{margin:0 0 10px}
+#dots{border-radius:7px}
+#whichSide{margin-top:4px;text-align:center}
+#roundList{max-height:225px;overflow:auto;margin:2px -4px 0;padding:0 4px}
+#roundList .entry{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);gap:6px;padding:8px 0}
+#roundList .entry.current{background:#fcf4e7}
+.entry label{display:flex;flex:1;gap:10px;align-items:center;cursor:pointer;font-size:14px}
+.entry input{width:18px;height:18px;accent-color:#a9543f;flex-shrink:0}
+.entry small{display:block;color:#6c6156;font-size:12px}
+.entry .link{font-size:13px}
+#settings label{font-size:14px;font-weight:600}
+#settings select{display:block;width:100%;margin-top:4px}
+#settings #methodNote{margin-top:-6px}
+#loss{border-top:1px solid var(--line);padding-top:10px}
+#loss .numbers{margin:9px 0;justify-content:flex-start;gap:18%}
+#loss .numbers span{font-size:23px}
+#curriculum{color:#86402f;font-size:14px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+#studio .guidebox{min-height:82px}
+#samples .primary:disabled{background:#e9e4da;color:#70665d;opacity:1}
+@media(max-width:800px){#studio .training{gap:14px}#gameBar{margin:9px 0;gap:6px}#studio .modes{flex-wrap:wrap;gap:6px}#actionLabel{font-size:12px;padding:5px 8px}#studio .guidebox{min-height:0}.kind{font-size:11px;padding:2px 6px;top:7px;right:6px}#studio .guidebox p{font-size:13px}#gameBar .primary{font-size:13px;padding:7px 10px}#direction{gap:4px}#direction button{padding:3px;min-width:36px}#gameBar #hold{padding:6px}#instruction{font-size:13px}#studio .steps{gap:5px}}
+
+
+#trail{font-size:14px;background:var(--white);padding:8px 15px;margin-bottom:10px;border-radius:10px}
+#framePos{font-size:13px;color:var(--muted)}
+#seek{display:block;width:100%;padding:0;margin:8px 0;accent-color:var(--clay);cursor:ew-resize}
+#matchPanel .numbers{justify-content:flex-start;gap:20%}
+#matchPanel p{font-size:15px}
+@media(max-width:520px){#trail .panelTop{font-size:12px;gap:2px;flex-wrap:wrap}#framePos{font-size:12px}}

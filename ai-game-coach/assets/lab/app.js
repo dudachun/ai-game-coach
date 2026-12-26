@@ -29,11 +29,15 @@
     $('dialog').showModal();
   }
   document.querySelector('.close').onclick=()=>$('dialog').close();
-  $('guide').onclick=()=>popup('第一次训练，跟着做一次',
-    '1　先选自己最想玩的项目。在画面里出一道题，观察第 0 代的表现。\n\n2　点「训练 1 代」。看组队、试练、选拔和复测。可以暂停、变速或重看这一代。\n\n3　先保存模型，再试着只改一条训练规则。关闭页面前请保存，网页不会上传你的模型。\n\n4　进入挑战赛，和初始选手比，或导入同学同项目的模型。双方使用同一版本、同一赛题号。\n\n5　想改造游戏？点训练页下方的「获取创作提示词」，交给 Codex。');
+  $('guide').onclick=()=>popup('先玩一局，留下一次示范',
+    '1　选游戏，按方向键玩。守门员和乒乓球可选「同机双人」，一人用鼠标出球，一人用键盘接球。每次来球算一次示范。\n\n2　先停在「我的示范」，回放刚才的动作。勾选想教的几局，点「去训练」。\n\n3　模仿会学习你在每一刻的动作。进化会把选中的关卡交给一组 AI，按分数选出表现好的。一次只练一代。\n\n4　和 AI 比一局，或保存模型，进入挑战赛和同学比。训练记录和模型要分开保存，关网页前记得下载。');
+  let batch=[];
+  const games={bird:'飞行小鸟',car:'赛车',fish:'小鱼',keeper:'守门员',rocket:'火箭',pong:'乒乓球'};
+  const studio=Practice.mount({notice,paint,show,openLab,archiveReset:t=>archives.delete(t)});
   function show(section){
+    if(page==='studio')studio.stop();
     stopTraining();page=section;clearTimeout(msgTimer);$('notice').hidden=true;
-    for (const id of ['menu','lab','contest'])$(id).hidden=id!==page;
+    for (const id of ['menu','studio','lab','contest'])$(id).hidden=id!==page;
     window.scrollTo(0,0);
     last=0;carry=0;nextLoop=0;stopped=false;
   }
@@ -46,17 +50,25 @@
     el.className='card';el.dataset.game=id;
     el.innerHTML='<canvas width="960" height="540" aria-hidden="true"></canvas><span class="num"></span><span class="copy"><strong></strong><small></small><i aria-hidden="true">↗</i></span>';
     el.querySelector('.num').textContent='0'+(i+1);
-    el.querySelector('strong').textContent=g.name;
-    el.querySelector('small').textContent=g.goal;
+    el.querySelector('strong').textContent=games[id];
+    const mode=document.createElement('span');mode.className='kind';
+    mode.textContent=['keeper','pong'].includes(id)?'单人 / 同机双人':'单人';
+    el.append(mode);
+    el.querySelector('small').textContent=id==='keeper'?'左右移动，扑住同桌或电脑射来的球。':id==='pong'?'上下移动红拍，接住对方的发球。':id==='rocket'?'飞进星环，减速停稳。':g.goal;
     el.onclick=()=>choose(id);
     $('cards').append(el);
     const sample=g.create(Coach.syllabus[0]);
     paint(el.querySelector('canvas'),g,sample);
   }
   function choose(id){
-    show('lab');
     if(!teams.has(id))teams.set(id,new Coach.Team(id,null,trainingSeed()));
-    team=teams.get(id);manual=true;point=null;$('resultBox').hidden=true;
+    team=teams.get(id);
+    batch=[];
+    studio.open(team,games[id]);
+  }
+  function openLab(records=[],start=false){
+    show('lab');batch=records;
+    manual=true;point=null;$('resultBox').hidden=true;
     const g=team.game;
     $('arena').setAttribute('aria-label',g.challenge.hint+'也可以用方向键瞄准，再按空格。');
     $('gameName').textContent=g.name;$('gameGoal').textContent=g.goal;
@@ -66,14 +78,20 @@
     $('blind').replaceChildren(new Option('全部看见','-1'),...g.senses.map((s,i)=>new Option(s,i)));
     $('course').value='0';speed=1;$('speed').textContent='1×';
     sync();preview();
+    if(start)begin();
   }
-  $('home').onclick=$('back').onclick=()=>show('menu');
+  $('home').onclick=$('allGames').onclick=()=>show('menu');
+  $('back').onclick=()=>choose(team.id);
+  $('challengeMe').onclick=()=>studio.open(team,games[team.id],true);
   $('toLab').onclick=()=>{show('lab');sync();preview()};
   function sync(){
     for (const field of ['count','rate','objective','blind']){
       $(field).value=String(team[field==='blind'?'disabled':field]);
       $(field).disabled=remaining>0;
     }
+    $('curriculum').hidden=!batch.length||remaining>0;
+    $('curriculum').textContent='用勾选的 '+batch.length+' 道题选拔。三场练习均分只供对照。';
+    $('challengeMe').hidden=remaining>0;
     $('seed').textContent='训练编号 '+team.seed;
     $('gen').textContent=team.generation;
     $('points').textContent=fmt(team.best.score);
@@ -203,7 +221,7 @@
       $('outcome').hidden=false;$('outcome').textContent=res;
       $('live').textContent='本题 '+fmt(trial.s.score)+' 分';
       $('callout').textContent='训练一代，再试同一道题。';
-      $('tip').textContent='你刚出的题占选拔成绩的 25%。也可以点画面换一道题，只有最后一次出题会加入训练。';
+      $('tip').textContent=batch.length?'这里只测试新题。选拔仍用你勾选的 '+batch.length+' 道题。':'你刚出的题占选拔成绩的 25%。也可以点画面换一道题，只有最后一次出题会加入训练。';
       $('freeze').disabled=true;$('train').disabled=false;
     }
   }
@@ -243,14 +261,18 @@
   }
   function begin(repeat=false){
     if(movie)return;
+    const example=batch[batch.length-1];
+    if(!repeat&&example){
+      point=example.target;manual=!!point;
+    }
     if(!repeat&&manual&&!point)point=newPoint();
-    const c=repeat?archives.get(team):team.prepare(manual?point:null);
+    const c=repeat?archives.get(team):team.prepare(manual?point:null,batch);
     if(!c)return;
-    if(!repeat)c.field=Coach.syllabus[+$('course').value];
+    if(!repeat)c.field=example?.seed??Coach.syllabus[+$('course').value];
     else {
       manual=!!c.target;
       if(manual)point=c.target;
-      $('course').value=String(Coach.syllabus.indexOf(c.field));
+      $('course').value=String(Math.max(0,Coach.syllabus.indexOf(c.field)));
       finishView();
     }
     const rows=c.entrants.map(u=>makeRun({...c.before,weights:u.w},c.target,c.field));
@@ -268,7 +290,7 @@
     $('playfield').classList.remove('manual');
     document.querySelector('.filing').hidden=true;
     $('episode').textContent=(repeat?'重看':'训练')+'第 '+(c.before.generation+1)+' 代';
-    $('stamp').textContent=c.target?'我的题目':'自动示范';
+    $('stamp').textContent=c.recordCount?c.recordCount+' 道自选题':c.target?'我的题目':'自动示范';
     $('gesture').textContent='可以暂停，或点倍速慢慢看';
     $('freeze').disabled=false;$('freeze').textContent='暂停';
     for(let id of ['auto','manual','replay','film','course'])$(id).disabled=true;
@@ -313,7 +335,7 @@
         box.append(row);
       }
       $('live').textContent=id(best.id)+' 排第一';
-      label('选出表现最好的大脑','这里是选拔前 3 名。排名前 '+c.keep+' 的选手能把参数传给下一代。','为什么选中 '+id(best.id)+'？',c.target?'三场练习表现占 75%，你出的题占 25%。'+(c.before.weights.every((w,i)=>w===best.w[i])?'原来的冠军守住了第一名。':'领先者换了！'):'用三场练习的综合表现来选，单场最快不一定排第一。');
+      label('选出表现最好的大脑','这里是选拔前 3 名。排名前 '+c.keep+' 的选手能把参数传给下一代。','为什么选中 '+id(best.id)+'？',c.recordCount?'依据你勾选的 '+c.recordCount+' 道题选拔。画面回放其中最后一题。':c.target?'三场练习表现占 75%，你出的题占 25%。'+(c.before.weights.every((w,i)=>w===best.w[i])?'原来的冠军守住了第一名。':'领先者换了！'):'用三场练习的综合表现来选，单场最快不一定排第一。');
     } else {
       const n=document.createElement('div');n.className='numbers';
       for(const [name,v] of [['练习原均分',c.entrants[0].score],['练习新均分',best.score]]){
@@ -385,6 +407,11 @@
         $('outcome').hidden=false;$('outcome').textContent=newText;
         $('replay').textContent='同题再试';
       }
+    }else if(c.recordCount){
+      advanceTo(f.before,team.game.limit);advanceTo(f.after,team.game.limit);
+      summary.append('回放题得分从 '+fmt(f.before.s.score)+' 变成 '+fmt(f.after.s.score)+'。');
+      play=f.after;stopped=true;render(play);$('watch').textContent='示范关卡 · 同题复测';
+      $('freeze').textContent='继续';$('live').textContent='本题 '+fmt(f.after.s.score)+' 分';
     }else summary.append('三场均分从 '+fmt(c.entrants[0].score)+' 变成 '+fmt(best.score)+'。');
     $('callout').textContent='换一道题，看看它还会吗？';
     $('tip').textContent=manual?team.game.challenge.hint+' 也可以重看这一代，找出它变了什么。':'切到另一个练习场，或选「我来出题」自己试。';
@@ -399,6 +426,7 @@
 
   function tick(now){
     requestAnimationFrame(tick);
+    if(page==='studio'){studio.tick(now);return}
     if(page==='menu'||stopped||document.hidden||$('dialog').open){last=0;return}
     if(page==='lab'&&(movie||manual)){
       const delta=last?Math.min(85,now-last):0;last=now;
@@ -423,13 +451,13 @@
     if(runs.every(r=>r.s.done||r.n>=r.g.limit))nextLoop=now+1200;
   }
   $('reset').onclick=()=>popup('回到第 0 代？','会清空这个项目当前的训练进度和参数。想保留成果，请先关闭窗口，点「保存模型」。','确认重置',()=>{
-    teams.set(team.id,new Coach.Team(team.id,null,team.seed));choose(team.id);
+    teams.set(team.id,new Coach.Team(team.id,null,team.seed));choose(team.id);openLab();
   });
   $('changeSeed').onclick=()=>{
     popup('从同一起点再试一次','每个人有自己的训练编号，它决定新手和后代的随机变化。和同学用相同编号从头训练，就能只比较一条规则。比赛用另一组场地。\n\n开始后当前项目将回到第 0 代，记得先保存模型。','从头训练',()=>{
       const n=input.valueAsNumber;
       if(!Number.isInteger(n)||n<1||n>9999){notice('编号应为 1 到 9999 的整数，原训练已保留。');return}
-      teams.set(team.id,new Coach.Team(team.id,null,n));choose(team.id);
+      teams.set(team.id,new Coach.Team(team.id,null,n));const chosen=batch;choose(team.id);openLab(chosen);
     });
     const input=document.createElement('input');input.type='number';input.min='1';input.max='9999';input.value=team.seed;
     const label=document.createElement('label');label.textContent='训练编号 ';label.append(input);$('dialogBody').append(document.createElement('br'),label);
@@ -461,8 +489,8 @@
       const model=Coach.parse(await f.text(),owner.id);
       if(team!==owner||remaining||page!==(dest==='load'?'lab':'contest'))return;
       if(dest==='load'){
-        const apply=()=>{teams.set(owner.id,new Coach.Team(owner.id,model));choose(owner.id);notice('已载入第 '+model.generation+' 代选手，将从这个大脑重建训练队伍。')};
-        if(owner.generation)popup('载入第 '+model.generation+' 代？','载入会替换当前项目的训练进度。需要保留时，先保存自己的模型。','载入模型',apply);
+        const apply=()=>{teams.set(owner.id,new Coach.Team(owner.id,model));choose(owner.id);openLab();notice('已载入第 '+model.generation+' 代选手，将从这个大脑重建训练队伍。')};
+        if(owner.generation||owner.copied)popup('载入第 '+model.generation+' 代？','载入会替换当前项目的训练进度。需要保留时，先保存自己的模型。','载入模型',apply);
         else apply();
       }else{rivals.set(owner.id,model);setupDuel();notice('同学模型已就位，点击「开始比赛」。')}
     }catch(e){notice(e.message)}
@@ -509,7 +537,7 @@
   $('remix').onclick=()=>{
     popup('让 Codex 陪你改造','把下面的话和自己的想法一起发给 Codex。修改前，先在 Codex 打开解压后的作品文件夹。');
     const box=document.createElement('textarea');
-    box.value='请用 ai-game-coach 帮我改造'+team.game.name+'。没有装这个技能时，直接在当前网页项目里做。先复制一份作品，保留班级比赛原版。我的想法是：'+team.game.idea;
+    box.value='请用 GitHub 上杜大春的 dudachun/ai-game-coach 技能帮我改造'+team.game.name+'。没有装这个技能时，直接在当前网页项目里做。先复制一份作品，保留班级比赛原版。我的想法是：'+team.game.idea;
     $('dialogBody').append(box);box.focus();box.select();
     const btn=document.createElement('button');btn.className='soft';btn.textContent='复制提示词';
     btn.onclick=async()=>{box.focus();box.select();try{await navigator.clipboard.writeText(box.value);btn.textContent='已复制'}catch{btn.textContent='已选中，请手动复制'}};
