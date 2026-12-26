@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>今天，我来训练一个 AI · 原点未来</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap top">
+  <button id="home" class="brand" aria-label="回到项目选择"><img src="mark.svg" width="32" height="32" alt=""><span>原点未来<small>ORIGIN FORWARD</small></span></button>
+  <div class="course">AI 办公室 <span>/</span> 第 08 课</div>
+  <button class="link" id="guide">玩法说明 <b>?</b></button>
+</div></header>
+<main class="wrap">
+  <section id="menu">
+    <div class="hero">
+      <div><p class="kicker">AI 训练营　/　项目选择</p>
+        <h1>今天，我来训练一个 <em>AI</em></h1>
+        <p>选一个项目，看它第一次出手。训练几代后，和同学比一场。</p>
+      </div>
+      <div class="steps"><span>01 选项目</span><i>→</i>02 训练<i>→</i>03 比赛</div>
+    </div>
+    <div id="cards"></div>
+    <p class="foot">可以随时换项目。想把训练成果带回家，记得点「保存模型」。</p>
+  </section>
+
+  <section id="lab" hidden>
+    <div class="subhead">
+      <button class="link" id="back">← 换项目</button>
+      <div class="steps">01 选项目<i>→</i><span>02 训练</span><i>→</i>03 比赛</div>
+    </div>
+    <div class="training">
+      <div>
+        <div class="heading"><h2 id="gameName"></h2><span id="gameGoal"></span></div>
+        <div class="screen">
+          <canvas id="arena" width="960" height="540" aria-label="当前选手在练习场的表现"></canvas>
+          <div class="hud"><span id="watch"></span><span id="live"></span></div>
+        </div>
+        <div class="transport">
+          <button class="soft" id="freeze">暂停回放</button><button class="soft" id="replay">重新看</button>
+          <label>练习场 <select id="course" aria-label="切换练习场"><option value="0">01</option><option value="1">02</option><option value="2">03</option></select></label>
+          <button class="soft" id="speed">1×</button>
+        </div>
+        <div class="guidebox"><strong id="callout"></strong><p id="tip"></p></div>
+      </div>
+      <aside class="panel">
+        <div class="panelTop"><h3>我的训练记录</h3><button class="link" id="reset">重新来过</button></div>
+        <div class="stats"><div><span>训练代数</span><b id="gen"></b></div><div><span>三场平均分</span><b id="points"></b></div></div>
+        <canvas id="trend" width="640" height="132" aria-label="练习平均分的变化"></canvas>
+        <p class="caption" id="report"></p>
+        <div class="controls"><button id="train" class="primary"></button><button id="single" class="soft">练 1 代</button></div>
+        <button id="race" class="dark">进入挑战赛　→</button>
+        <div class="filing"><button id="save" class="link">↓ 保存模型</button><button id="load" class="link">↑ 继续训练</button></div>
+      </aside>
+    </div>
+    <div class="shelf">
+      <section class="inset">
+        <h3>它是怎么做决定的？</h3>
+        <div class="brain"><div id="senses"></div><canvas id="network" width="470" height="264" aria-label="四个输入与六个神经元的实时状态"></canvas><strong id="actions"></strong></div>
+        <p class="caption">左边是它看到的信息。中间六个点是神经元，亮暗跟着输入变化。右边是它能做的动作。</p>
+      </section>
+      <section class="inset">
+        <h3>试着改变一条训练规则</h3>
+        <div class="fields">
+          <label>每代选手<select id="count"><option value="16">16 个</option><option value="48" selected>48 个</option><option value="96">96 个</option></select></label>
+          <label>参数变异率<select id="rate"><option value="0">0%</option><option value="0.1">10%</option><option value="0.25" selected>25%</option><option value="0.65">65%</option></select></label>
+          <label>选拔目标<select id="objective"><option value="mean">平均表现好</option><option value="steady">照顾最弱一场</option></select></label>
+          <label>遮住一条信息<select id="blind"></select></label>
+        </div>
+        <p class="caption" id="experiment">每代会保留领先者，加入新手，再让后代随机改变参数。变异率只影响后代。</p>
+        <div class="seedrow"><span id="seed"></span><button id="changeSeed" class="link">换编号做对照</button></div>
+      </section>
+    </div>
+    <div class="remix"><div><h3>把它改成你的作品</h3><p id="idea"></p></div><button class="soft" id="remix">获取创作提示词 ↗</button></div>
+  </section>
+  <section id="contest" hidden>
+    <div class="subhead"><button class="link" id="toLab">← 回到训练</button><div class="steps">01 选项目<i>→</i>02 训练<i>→</i><span>03 比赛</span></div></div>
+    <div class="duelhead"><div><h2 id="raceTitle"></h2><p>同一道赛题有五场新挑战。双方使用相同场地，比五场平均分。</p></div>
+      <div class="actions"><label>赛题号 <input type="number" min="1" max="9999" value="8" id="code"></label><button id="peer" class="soft">导入同学模型</button><button id="battle" class="primary">开始比赛</button></div>
+    </div>
+    <div id="rival"><span id="opponent"></span><button class="link" id="origin">换回初始选手</button></div>
+    <div class="duel">
+      <article><div class="versus"><b id="aName"></b><span id="aScore">—</span></div><div class="screen"><canvas id="sideA" width="960" height="540" aria-label="我的比赛画面"></canvas></div></article>
+      <article><div class="versus"><b id="bName"></b><span id="bScore">—</span></div><div class="screen"><canvas id="sideB" width="960" height="540" aria-label="对手比赛画面"></canvas></div></article>
+    </div>
+    <p class="guidebox" id="result" role="status"></p>
+    <div id="rounds"></div>
+    <p class="caption" id="replayHelp"></p>
+  </section>
+</main>
+<dialog id="dialog"><div class="panelTop"><h3 id="dialogTitle"></h3><button class="link close" aria-label="关闭">✕</button></div><div id="dialogBody"></div><div id="dialogButtons"></div></dialog>
+<div id="notice" role="status" hidden></div><input type="file" accept=".json,application/json" id="file" hidden>
+<script src="coach.js"></script>
+<script src="flight.js"></script>
+<script src="explore.js"></script>
+<script src="sports.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

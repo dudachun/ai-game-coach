@@ -1,0 +1,4 @@
+interface:
+  display_name: "今天，我来训练一个 AI"
+  short_description: "从六个游戏里选一个，训练自己的 AI，改进策略并挑战同学"
+  default_prompt: "请用 $ai-game-coach 带我选一个游戏，一步一步训练我的第一个 AI。"
