@@ -6,22 +6,25 @@
   const offset = v => clip(v / 130, -1, 1);
   const dist = s => Math.hypot(s.x - s.goal.x, s.y - s.goal.y);
 
+  const levelOf=seed=>{const n=Math.floor(seed/2**32);return n>=1&&n<=3?n:0};
   const FISH_TIME = 480, MEALS = 6, BITE = 44;
   function reef(seed) {
     const roll = globalThis.GameRng(seed);
-    const meals = [{x: 535 + 180 * roll(), y: 135 + 225 * roll()}];
+    const level=levelOf(seed);
+    const meals = level===1 ? [{x:485+90*roll(),y:220+100*roll()}]
+      : [{x:535+180*roll(),y:135+225*roll()}];
     for (let i = 1; i < MEALS; i++) {
       const prev = meals[i - 1];
       let point;
       for (let k = 0; k < 60; k++) {
         point = {x: 130 + 700 * roll(), y: 90 + 322 * roll()};
         const d = Math.hypot(prev.x - point.x, prev.y - point.y);
-        if (d > 185 && d < 382) break;
+        if (level===1 ? d>125&&d<238 : d>185&&d<382) break;
         if (k === 59) point = {x: prev.x > 480 ? prev.x - 225 : prev.x + 225, y: prev.y};
       }
       meals.push(point);
     }
-    const state = {x: 306, y: 277, vx: 0, vy: 0, face: 1, meals, goal: meals[0],
+    const state = {level,bite:[BITE,60,46,40][level],x: 306, y: 277, vx: 0, vy: 0, face: 1, meals, goal: meals[0],
       tick: 0, eaten: 0, flash: 0, done: false, score: 0, fitness: 0, detail: '吃到 0 / ' + MEALS + ' 颗'};
     state.initial = state.closest = dist(state);
     return state;
@@ -32,6 +35,11 @@
     s.tick++;
     s.vx = .74 * s.vx + 1.56 * a;
     s.vy = .74 * s.vy + 1.56 * b;
+    // 末关食物随洋流做小幅椭圆漂移。基准坐标和帧数决定位置，录像可精确重放。
+    if(s.level===3){
+      const home=s.meals[s.eaten], t=s.tick*.047+s.eaten;
+      s.goal={x:home.x+25*Math.sin(t),y:home.y+19*Math.cos(t)};
+    }
     if (Math.abs(s.vx) > .45) s.face = Math.sign(s.vx);
     s.x = clip(s.x + s.vx, 74, 886);
     s.y = clip(s.y + s.vy, 57, 468);
@@ -49,7 +57,7 @@
       return;
     }
     if (s.flash) s.flash--;
-    if (s.closest <= BITE) {
+    if (s.closest <= s.bite) {
       s.flash = 17;
       s.eaten++;
       if (s.eaten === MEALS) s.done = true;
@@ -60,7 +68,7 @@
       s.detail = '吃到 ' + s.eaten + ' / ' + MEALS + ' 颗';
     }
     // 靠近下一颗也有进步分，反复游远再回来不会刷分。
-    const progress = (s.initial - s.closest) / (s.initial - BITE);
+    const progress = (s.initial - s.closest) / (s.initial - s.bite);
     s.score = s.done ? 94 + 6 * (1 - s.tick / FISH_TIME) : 94 * (s.eaten + progress) / MEALS;
     s.fitness = s.score;
     if (s.tick >= FISH_TIME) s.done = true;
@@ -72,6 +80,13 @@
     const s = {x: 246, y: 200 + 178 * roll(), vx: 0, vy: 0,
       goal: {x: 570 + 233 * roll(), y: 113 + 248 * roll()},
       angle: -.34, tick: 0, landed: 0, record: 0, done: false, score: 0, fitness: 0, detail: '正在接近星环'};
+    s.level=levelOf(seed);
+    s.radius=[RADIUS,92,67,50][s.level];
+    s.safeSpeed=[SAFE_SPEED,3.5,2.4,1.85][s.level];
+    if(s.level===1){
+      s.goal.x-=105;
+      s.goal.y=270+(s.goal.y-270)*.6;
+    }
     s.initial = s.closest = dist(s);
     return s;
   }
@@ -80,8 +95,9 @@
     if (s.done) return;
     s.tick++;
     // 有惯性，也有阻尼。仅仅穿过目标不算停靠成功。
-    s.vx = clip(.944 * s.vx + a * .49, -8, 8);
-    s.vy = clip(.944 * s.vy + b * .49, -8, 8);
+    const damping=s.level===1 ? .914 : .944;
+    s.vx = clip(damping * s.vx + a * .49, -8, 8);
+    s.vy = clip(damping * s.vy + b * .49, -8, 8);
     s.x += s.vx;
     s.y += s.vy;
     if (s.x < 68 || s.x > 892) { s.vx *= -.4; s.x = clip(s.x, 68, 892); }
@@ -90,17 +106,17 @@
     if (speed > .55) s.angle = Math.atan2(s.vy, s.vx);
     const d = dist(s);
     s.closest = Math.min(s.closest, d);
-    s.landed = d < RADIUS && speed < SAFE_SPEED ? s.landed + 1 : 0;
+    s.landed = d < s.radius && speed < s.safeSpeed ? s.landed + 1 : 0;
     s.record = Math.max(s.record, s.landed);
     const time = s.target ? TASK_TIME : SPACE_TIME;
     s.done = s.landed === HOLD || s.tick >= time;
     // 先接近，再刹车，最后比较停靠用时。
-    const braking = clip(1 - (speed - SAFE_SPEED) / 8, 0, 1);
-    s.bestBrake = Math.max(s.bestBrake || 0, clip((150 - d) / 85, 0, 1) * braking);
+    const braking = clip(1 - (speed - s.safeSpeed) / 8, 0, 1);
+    s.bestBrake = Math.max(s.bestBrake || 0, clip((150 - d) / (150-s.radius), 0, 1) * braking);
     s.score = s.landed === HOLD ? 85 + 15 * (1 - s.tick / time)
       : 50 * (1 - s.closest / s.initial) + 15 * s.bestBrake + 20 * s.record / HOLD;
     s.fitness = s.score;
-    s.detail = s.landed === HOLD ? '停靠成功' : s.landed ? '正在停稳' : d < RADIUS ? '需要减速' : '正在接近星环';
+    s.detail = s.landed === HOLD ? '停靠成功' : s.landed ? '正在停稳' : d < s.radius ? '需要减速' : '正在接近星环';
     if (s.target && s.done && s.landed < HOLD) s.detail = s.closest < RADIUS ? '没能停稳' : '未进入星环';
   }
 
@@ -231,6 +247,8 @@
     }
     if(s.eaten < (s.target ? 1 : MEALS)) {
       c.save(); c.translate(s.goal.x,s.goal.y);
+      const size=(s.bite-20)/(BITE-20);
+      c.scale(size,size);
       halo(c,0,0,86,'#fff2808a');
       oval(c,0,0,24+wave,24+wave,'#c38418');
       oval(c,0,-2,23,23,'#ffc33c');
@@ -317,6 +335,7 @@
       c.beginPath(); c.moveTo(s.x,s.y); c.lineTo(goal.x,goal.y); c.stroke(); c.restore();
     }
     c.save(); c.translate(goal.x,goal.y);
+    c.save(); c.scale(s.radius/RADIUS,s.radius/RADIUS);
     halo(c,0,0,132,'#42fff1bf');
     oval(c,0,0,RADIUS,RADIUS,'#6df3e61f'); c.lineWidth=3; c.strokeStyle='#69f1df91'; c.stroke();
     c.save(); c.rotate(t*.42);
@@ -330,6 +349,7 @@
       c.strokeStyle='#ffea78'; c.lineWidth=7;
       c.beginPath(); c.arc(0,0,87,-Math.PI/2,TAU*s.landed/HOLD-Math.PI/2); c.stroke();
     }
+    c.restore();
     star(c,0,0,2+Math.sin(t*4)*.25,'#f2ffdc'); c.restore();
     c.translate(s.x,s.y); c.rotate(s.angle);
     c.save(); c.translate(-44,0);

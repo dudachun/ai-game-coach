@@ -172,11 +172,6 @@ textarea{display:block;width:100%;min-height:125px;background:var(--paper);borde
 
 /* Student practice and model comparison */
 .kind{position:absolute;right:12px;top:12px;color:var(--ink);background:#fffcf1f5;border-radius:7px;padding:3px 10px;font-size:13px;font-weight:650}
-#studio .steps span{color:var(--muted);font-weight:450}
-#studio .steps span.current{color:var(--clay);font-weight:740}
-#studio .heading{margin-bottom:10px}
-#studio .modes{justify-content:flex-start;gap:14px;min-height:32px}
-#instruction{color:#50463e}
 #humanScreen{touch-action:none;user-select:none}
 #humanScreen.aim{cursor:crosshair}
 #humanScreen canvas:focus-visible{outline-offset:-4px}
@@ -189,13 +184,6 @@ textarea{display:block;width:100%;min-height:125px;background:var(--paper);borde
 #gameBar button{min-height:40px}
 #gameBar .primary{padding:9px 20px;font-size:15px}
 #again{color:var(--clay);margin-left:auto}
-#samples,#settings{gap:14px}
-#sampleIntro>p,#scope{color:#554e47;font-size:15px}
-.emptyLab{display:flex;gap:14px;padding:14px 0;align-items:baseline;border-bottom:1px solid var(--line)}
-.emptyLab:last-child{border:none;padding-bottom:4px}
-.emptyLab>b{font:650 14px/1.4 ui-monospace,monospace;color:var(--clay)}
-.emptyLab p,#methodNote,#roundList p{font-size:14px;color:#665f55;margin-top:4px}
-#samples .link:not(:disabled),#settings .link{color:#964834}
 #summary{font-size:15px;color:var(--ink);margin-bottom:8px}
 #summary b{font-size:23px;color:var(--clay)}
 #scatter{margin:0 0 10px}
@@ -208,21 +196,84 @@ textarea{display:block;width:100%;min-height:125px;background:var(--paper);borde
 .entry input{width:18px;height:18px;accent-color:#a9543f;flex-shrink:0}
 .entry small{display:block;color:#6c6156;font-size:12px}
 .entry .link{font-size:13px}
-#settings label{font-size:14px;font-weight:600}
-#settings select{display:block;width:100%;margin-top:4px}
-#settings #methodNote{margin-top:-6px}
-#loss{border-top:1px solid var(--line);padding-top:10px}
-#loss .numbers{margin:9px 0;justify-content:flex-start;gap:18%}
-#loss .numbers span{font-size:23px}
 #curriculum{color:#86402f;font-size:14px;padding-bottom:9px;border-bottom:1px solid var(--line)}
-#studio .guidebox{min-height:82px}
-#samples .primary:disabled{background:#e9e4da;color:#70665d;opacity:1}
-@media(max-width:800px){#studio .training{gap:14px}#gameBar{margin:9px 0;gap:6px}#studio .modes{flex-wrap:wrap;gap:6px}#actionLabel{font-size:12px;padding:5px 8px}#studio .guidebox{min-height:0}.kind{font-size:11px;padding:2px 6px;top:7px;right:6px}#studio .guidebox p{font-size:13px}#gameBar .primary{font-size:13px;padding:7px 10px}#direction{gap:4px}#direction button{padding:3px;min-width:36px}#gameBar #hold{padding:6px}#instruction{font-size:13px}#studio .steps{gap:5px}}
-
-
 #trail{font-size:14px;background:var(--white);padding:8px 15px;margin-bottom:10px;border-radius:10px}
 #framePos{font-size:13px;color:var(--muted)}
 #seek{display:block;width:100%;padding:0;margin:8px 0;accent-color:var(--clay);cursor:ew-resize}
 #matchPanel .numbers{justify-content:flex-start;gap:20%}
 #matchPanel p{font-size:15px}
 @media(max-width:520px){#trail .panelTop{font-size:12px;gap:2px;flex-wrap:wrap}#framePos{font-size:12px}}
+
+#studio .subhead{padding:16px 0}
+#restart{color:#8b4534;font-size:15px}
+#restart span{font-size:19px;vertical-align:middle}
+#studio .training{grid-template-columns:minmax(0,1.95fr) minmax(320px,1fr)}
+.mainField{min-width:0}
+.playHeading{margin-bottom:14px;justify-content:flex-start}
+#timer{font:700 28px/1.15 ui-monospace,monospace;letter-spacing:-.04em;margin-left:auto;flex-shrink:0}
+#modeTabs button{flex:1;font-size:17px;padding:10px 4px;color:#605549}
+#modeTabs button[aria-pressed=true]{background:#2b2926;color:#fffefa}
+#modeTabs button[aria-pressed=true]:disabled{opacity:1}
+#desk{gap:14px;padding:20px 22px;min-width:0}
+#instruction{font-size:15px;color:#564b43}
+#route{border-top:1px solid var(--line);padding-top:15px}
+#stages{padding:0;list-style:none;margin:7px 0 0}
+#stages li{position:relative;display:flex;gap:13px;align-items:center;padding:12px 0}
+#stages li b{font:700 14px/35px ui-monospace,monospace;width:35px;text-align:center;background:var(--paper);color:#6d6257;flex-shrink:0;border-radius:50%}
+#stages li.now b{background:#a6523b;color:#fff}
+#stages li.past b{background:#e2f0e8;color:#215949}
+#stages p{font-size:13px;color:#665c51}
+#stages .now strong{color:#99452f}
+#stages li:after{content:'';position:absolute;height:2px;bottom:0;background:var(--clay);width:100%;transform-origin:left;transform:scaleX(var(--progress,0))}
+#autoReport,#handReport,#tools{border-top:1px solid var(--line);padding-top:14px}
+#desk .numbers{justify-content:space-between;padding-right:12%;font-size:26px}
+#curve{margin:7px 0}
+#handReport p{margin-top:4px}
+.extras{display:flex;gap:10px}
+.extras button{flex:1;padding:10px 4px}
+#tools .filing{gap:6px;margin:10px 0 -5px;justify-content:space-between}
+#tools .link,#samples .link{color:#944a36}
+#samples #summary{margin:6px 0 9px;color:#695c52}
+#samples #summary b{font-size:19px}
+#samples #roundList{max-height:169px}
+#samples .primary,#matchPanel .soft{margin-top:12px;width:100%}
+#loss{font-size:14px;margin-top:12px}
+#loss b{color:#a2533f}
+#matchPanel .numbers{margin:16px 0}
+#matchPanel h3{font-size:22px}
+#gameBar .primary{font-size:16px;min-width:112px;padding:11px 18px}
+#finishRun{margin-left:auto}
+#dialogBody input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:var(--clay)}
+#dialogButtons{flex-wrap:wrap}
+@media(max-width:980px){
+ #desk{padding:16px}#studio .training{grid-template-columns:minmax(0,1.6fr) minmax(292px,1fr)}
+ #studio .subhead{padding:10px 0}#gameBar{gap:7px}
+}
+@media(max-width:800px){
+ #studio .training{display:flex;flex-direction:column;gap:12px}
+ .mainField,#desk{width:100%}#desk{gap:10px}
+ #studio .training:has(#modeTabs:not([hidden])){position:relative;padding-top:54px}
+ #modeTabs{position:absolute;top:0;left:0;right:0}
+ #modeTabs button{font-size:15px;padding:8px}
+ #actionLabel{font-size:12px;padding:5px 8px}
+ #studio .guidebox{min-height:0;padding:7px 12px}
+ #studio .guidebox p{font-size:13px}
+ #studio .guidebox strong{font-size:14px}
+ .kind{font-size:11px;padding:2px 6px;top:7px;right:6px}
+ .playHeading{margin:0 0 10px;gap:8px;flex-wrap:wrap}
+ #timer{font-size:21px}
+ #players button{font-size:12px;padding:5px 8px}
+ #gameBar{margin:10px 0;gap:5px}
+ #gameBar .primary{min-width:0;font-size:14px;padding:7px 11px}
+ #direction{gap:4px}
+ #direction button{padding:3px;min-width:36px}
+ #stages li{padding:8px 0}
+ #finishRun{padding:6px}
+ #instruction{font-size:14px}
+ #dialogButtons{gap:10px}
+}
+@media(max-width:390px){
+ #direction button{min-width:33px}
+ #players button{padding:4px 6px}
+ #timer{font-size:19px}
+}

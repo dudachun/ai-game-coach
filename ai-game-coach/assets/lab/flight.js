@@ -7,7 +7,9 @@
 
   // 云端石门。路过石门后再切换目标，防止尾部尚未飞出就突然拐弯。
   const birdX = 216, stride = 380, pillar = 36, birdR = 24, speed = 8;
-  const clear = 96, doors = 10;
+  const doors = 10;
+  // 分关场地的高 32 位是关号；普通练习和比赛保留原尺寸与路线。
+  const levelOf=seed=>{const n=Math.floor(seed/2**32);return n>=1&&n<=3?n:0};
   const gateAt = (s, i) => (s.target?.x ?? 565) + stride * i;
   const bird = {
     name: 'AI 飞行员',
@@ -18,13 +20,23 @@
     limit: 490,
     create(seed) {
       const rand = globalThis.GameRng(seed);
-      const gates = [rand() > .5 ? 208 : 332];
+      const level=levelOf(seed), gap=[96,122,102,87][level];
+      const start=rand()>.5?-1:1;
+      const gates = [270+start*(level===1 ? 35 : 62)];
+      // 第一关先沿同一侧缓慢升降，让新手找到松手的时机。
+      if(level===1){
+        const period=.67+rand()*.16;
+        for(let i=1;i<doors;i++)gates.push(270+start*sin(period*i+.23)*(105+rand()*9));
+      }
       while (gates.length < doors) {
         const prev = gates[gates.length - 1];
         const dir = prev < 215 ? 1 : prev > 325 ? -1 : rand() > .5 ? 1 : -1;
-        gates.push(clamp(prev + dir * (94 + rand() * 91), 145, 395));
+        const step=level===2?78+rand()*65:level===3?122+rand()*68:94+rand()*91;
+        gates.push(clamp(prev+dir*step,145,395));
       }
-      return {gates, tick: 0, passed: 0, y: 270, v: 0, done: false, score: 0,
+      // 保证分关路线至少需要一次主动转向。
+      if(level && gates.every(y=>abs(y-270)<=gap-birdR))gates[4]=270+start*104;
+      return {gates,level,gap,tick: 0, passed: 0, y: 270, v: 0, done: false, score: 0,
         fitness: 0, quality: 0, accuracy: 0, detail: '穿过 0 / 10 道门'};
     },
     sense(s) {
@@ -37,7 +49,7 @@
       s.tick++;
       s.v += (a * 10 - s.v) * .44;
       s.y += s.v;
-      const count = s.gates.length;
+      const count = s.gates.length, clear=s.gap;
       const delta = gateAt(s, s.passed) - birdX - s.tick * speed;
       const offset = abs(s.gates[s.passed] - s.y);
       const dx = max(abs(delta) - pillar, 0), dy = max(clear - offset, 0);
@@ -110,13 +122,18 @@
     create(seed) {
       const rand = globalThis.GameRng(seed);
       const turn = rand() * 2 * PI, sway = rand() * 2 * PI;
-      const period = .029 + rand() * .011;
+      const level=levelOf(seed), width=[halfRoad,154,141,125][level];
+      const period = level===1 ? .017+rand()*.005 : level===2 ? .023+rand()*.007 : .029+rand()*.011;
+      const main = [128,136,126,128][level], secondary = [46,12,32,46][level];
       const road = new Float64Array(finish + 160);
+      // 起步路段逐渐进入弯道，给刚换关或刚重返赛道的玩家留反应时间。
+      const lead=[0,42,34,28][level];
       for (let i = 0; i < road.length; i++) {
-        const t = i - 18;
-        road[i] = sin(period * t + turn) * 128 + sin(t * .064 + sway) * 46;
+        const u = i - 18;
+        const t = lead && u<2*lead ? max(0,u)**2/(4*lead) : u-lead;
+        road[i] = sin(period * t + turn) * main + sin(t * .064 + sway) * secondary;
       }
-      return {road, x: road[18], tick: 0, v: 0, done: false, score: 0, fitness: 0,
+      return {road, level, halfRoad:width, x: road[18], tick: 0, v: 0, done: false, score: 0, fitness: 0,
         quality: 0, detail: '行驶 0 / 480 米'};
     },
     sense(s) {
@@ -130,8 +147,9 @@
       s.v += (a * 11 - s.v) * .24;
       s.x += s.v;
       const offset = abs(s.x - s.road[s.tick + 18]);
-      const offRoad = offset > halfRoad - halfCar;
-      s.quality += max(0, 1 - offset / 100);
+      const tolerance = (s.halfRoad??halfRoad)-halfCar;
+      const offRoad = offset > tolerance;
+      s.quality += max(0, 1 - offset / tolerance);
       const distance = s.distance ?? finish;
       s.done = offRoad || s.tick >= distance;
       // 70 分看完成里程，30 分看保持在路中心的时间和精度。
@@ -380,8 +398,10 @@
   }
   function drawFlight(c, s) {
     c.save();
-    const t = s.tick;
-    box(c, gradient(c, 0, 440, '#4aafd5', '#9fe2e3', '#ffedbd'), 0, 0, 960, 540);
+    const t=s.tick, clear=s.gap;
+    const sky=s.level===3 ? ['#584886','#ff9e88','#ffd18c']
+      : s.level===2 ? ['#3c86c4','#bbdef6','#fff7d5'] : ['#4aafd5','#9fe2e3','#ffedbd'];
+    box(c, gradient(c, 0, 440, ...sky), 0, 0, 960, 540);
     sun(c, 730, 123, 55, '#fff39c55');
     for (let i = 0; i < 8; i++) {
       cloud(c, ((i*417 + 200 - t*.42) % 1290 + 1290)%1290 - 140,
@@ -430,8 +450,14 @@
   }
 
   // 日落海岸。采用透视投影绘制高低起伏的地平线和蜿蜒的公路。
-  function coast(c, time) {
-    box(c, gradient(c, 0, 184, '#534b97', '#da748a', '#ffbb7f', '#ffe3a1'), 0, 0, 960, 540);
+  function coast(c, time,level) {
+    const sky=level===1 ? ['#3063ae','#72b6ee','#f4ddb8','#ffe9bd']
+      : level===3 ? ['#1b203f','#424781','#9666ad','#e89697']
+      : ['#534b97','#da748a','#ffbb7f','#ffe3a1'];
+    box(c, gradient(c,0,184,...sky),0,0,960,540);
+    if(level===3){
+      for(let i=0;i<39;i++)dot(c,'#fff6dd',i*113%957,15+i*71%103,1.7);
+    }
     sun(c, 314, 131, 65, '#ffc07655');
     for (let i=0; i<4; i++) cloud(c, i*335-time*.14, 73+i%2*36, .62, '#ffdda96a');
     for (let i=0; i<5; i++) {
@@ -503,7 +529,7 @@
   }
   function drawRace(c,s){
     c.save();
-    coast(c,s.tick);
+    coast(c,s.tick,s.level);
     const ctr = s.road[s.tick+18];
     const distance = s.distance ?? finish;
     function point(d) {
@@ -511,7 +537,7 @@
       const u = clamp(s.tick+18+d,0,s.road.length-1);
       const q = Math.floor(u), f=u-q;
       const road = s.road[q]*(1-f) + s.road[min(q+1,s.road.length-1)]*f;
-      return {x:480+(road-ctr)*2.85*p, y:120+301*p, w:halfRoad*2.85*p, p};
+      return {x:480+(road-ctr)*2.85*p, y:120+301*p, w:(s.halfRoad??halfRoad)*2.85*p, p};
     }
     // 将前方道路投影成梯形。路上的虚线、警示带和树木随里程后移。
     let back = point(126);

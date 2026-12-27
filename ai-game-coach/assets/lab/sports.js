@@ -17,6 +17,18 @@
   }
 
   const kicks = 7, fly = 56, cycle = 74;
+  // 关卡只存在于训练球上。标准赛和旧录像不带关号，仍用原有判定。
+  function withLevel(point,source){
+    if([1,2,3].includes(source.level))point.level=source.level;
+    return point;
+  }
+  const keeperReach=[.225,.315,.25,.225];
+  function arcOf(target){
+    if(target.level!==3)return 0;
+    const to=(target.x-480)/311;
+    // 弧线从门内侧转向落点，飞行结束时正好抵达射手指定的坐标。
+    return (to<0?1:-1)*.31;
+  }
   const keeper = {
     name: 'AI 守门员',
     goal: '左右移动，尽量扑住 7 次射门。',
@@ -35,7 +47,8 @@
     },
     sense(s) {
       const shot = s.shots[min(s.shots.length-1, Math.floor(s.tick/cycle))];
-      return [clamp((s.ball-s.player)*1.6), shot.vx*34, max(0,1-(s.tick%cycle)/fly), s.player];
+      const vx=shot.bend ? shot.vx+shot.bend*(PI/fly)*cos(s.tick*PI/fly) : shot.vx;
+      return [clamp((s.ball-s.player)*1.6), clamp(vx*34), max(0,1-(s.tick%cycle)/fly), s.player];
     },
     step(s, a) {
       if (s.done) return;
@@ -45,8 +58,9 @@
         s.speed = .58*s.speed + .42*a*.053;
         s.player = clamp(s.player+s.speed);
         s.ball = shot.from + shot.vx*t;
+        if(shot.bend)s.ball=t===fly?shot.to:s.ball+shot.bend*sin(t*PI/fly);
         if (t === fly) {
-          judge(s, abs(s.player-s.ball), .225, s.shots.length);
+          judge(s, abs(s.player-s.ball), keeperReach[s.target?.level??0], s.shots.length);
           s.detail = '扑住 '+s.hits+' / '+s.shots.length+' 球';
           if (s.target) { s.done=true; return; }
         }
@@ -76,12 +90,12 @@
         return {x:max(145,min(815,x)),y:max(152,min(296,y))};
       },
       create(target){
-        const point=keeper.challenge.aim(target.x,target.y);
+        const point=withLevel(keeper.challenge.aim(target.x,target.y),target);
         const to=(point.x-480)/311;
-        return {...common(),target:point,ball:0,shots:[{from:0,to,vx:to/fly}],detail:'点球挑战'};
+        return {...common(),target:point,ball:0,shots:[{from:0,to,vx:to/fly,bend:arcOf(point)}],detail:'点球挑战'};
       },
       guide(c,target) {
-        aimGuide(c,target,p=>[480+(target.x-480)*p,kickHeight(target.y,p)],.16);
+        aimGuide(c,target,p=>[480+(target.x-480)*p+311*arcOf(target)*sin(p*PI),kickHeight(target.y,p)],.16);
       },
       result(s){ return s.lastHit?'AI 扑住了！':'球进了！'; }
     }
@@ -95,6 +109,12 @@
       s.ball = Math.sign(s.ball)*2 - s.ball;
       s.vy = -s.vy;
     }
+  }
+  const pongReach=[.32,.415,.335,.30];
+  // 把落点镜像到台边以外，沿同一条直线发球，撞到台边后刚好弹向指定位置。
+  function serveEnd(target){
+    const to=(target.y-258)/178;
+    return target.level===3 ? (to<0?-2:2)-to : to;
   }
   const pong = {
     name:'AI 乒乓球手',
@@ -122,7 +142,8 @@
       s.player = clamp(s.player+s.speed);
       bounce(s);
       if (t===incoming) {
-        judge(s, abs(s.player-s.ball), .32, s.target ? 1 : serves);
+        if(s.target?.level===3)s.ball=(s.target.y-258)/178;
+        judge(s, abs(s.player-s.ball), pongReach[s.target?.level??0], s.target ? 1 : serves);
         s.streak = s.lastHit ? s.streak+1 : 0;
         s.best = max(s.best,s.streak);
         if(s.target) {
@@ -148,12 +169,15 @@
       label:'发球',
       aim(x,y){ return {x:182,y:max(80,min(436,y))}; },
       create(target){
-        const point=pong.challenge.aim(target.x,target.y);
-        return {...common(),target:point,ball:0,vy:(point.y-258)/(178*incoming),
+        const point=withLevel(pong.challenge.aim(target.x,target.y),target);
+        return {...common(),target:point,ball:0,vy:point.level===3?serveEnd(point)/incoming:(point.y-258)/(178*incoming),
           streak:0,best:0,detail:'发球挑战'};
       },
       guide(c,target){
-        aimGuide(c,target,p=>[778-596*p,258+(target.y-258)*p],.055);
+        aimGuide(c,target,p=>{
+          const y=serveEnd(target)*p;
+          return [778-596*p,258+178*(abs(y)>1?Math.sign(y)*2-y:y)];
+        },.055);
       },
       result(s){ return s.lastHit?'AI 接住了！':'得分！AI 没接到。'; }
     }
@@ -271,9 +295,10 @@
       line(c,[14,29,25,45,31,56],ink,18);
       box(c,15,51,38,16,'#fff8d7',7,ink,4);
       const lift=t>=fly&&s.lastHit ? s.target ? 262-jump-s.target.y : 17 : 0;
-      line(c,[26,10,45,20-lift,60,5-lift],ink,23);
-      line(c,[26,10,45,20-lift,60,5-lift],'#ff833b',14);
-      c.translate(62,1-lift); c.rotate(.32);
+      const extra=(keeperReach[s.target?.level??0]-.225)*311;
+      line(c,[26,10,45,20-lift,60+extra*.68,5-lift],ink,23);
+      line(c,[26,10,45,20-lift,60+extra*.68,5-lift],'#ff833b',14);
+      c.translate(62+extra*.68,1-lift); c.rotate(.32); c.scale(1+extra/48,1+extra/48);
       box(c,-15,-16,31,35,'#ffcc3f',12,ink,4);
       oval(c,-12,4,7,8,'#ffe47a',ink,3);
       line(c,[-7,-7,8,-7],'#fff3a2',5);
@@ -345,8 +370,8 @@
     line(c,[469,22,469,480],'#fffce1',4);
     for (const y of [24,490]) box(c,458,y-10,44,20,'#f9f7eb',6,'#14294f',4);
   }
-  function paddle(c,x,y,side,move) {
-    c.save(); c.translate(x,y); c.scale(side,1); c.rotate(.31+move*.6);
+  function paddle(c,x,y,side,move,size=1) {
+    c.save(); c.translate(x,y); c.scale(side,1); c.rotate(.31+move*.6); c.scale(size,size);
     oval(c,-4,10,37,57,'#162e6a69');
     box(c,-14,25,26,71,'#f3c47e',8,ink,4);
     box(c,-9,47,16,42,'#40267c',4);
@@ -363,7 +388,7 @@
     const x=age<0?778-596*t/incoming:182+596*age/(volley-incoming);
     const y=258+178*s.ball;
     paddle(c,822,s.target?258:258+176*s.ball,-1,0);
-    paddle(c,138,258+178*s.player,1,s.speed);
+    paddle(c,138,258+178*s.player,1,s.speed,pongReach[s.target?.level??0]/.32);
     if (age>=0) burst(c,182,y,age,s.lastHit);
     const miss=age>=0&&!s.lastHit;
     const waiting=miss && age>=13;
