@@ -17,7 +17,7 @@
     <div class="hero">
       <div><p class="kicker">AI 训练营　/　项目选择</p>
         <h1>我训练的 <em>AI</em>，能打败我吗？</h1>
-        <p>一局 3 分钟，从简单到挑战。自己玩给 AI 看，或让它自动练。</p>
+        <p>训练一局 3 分钟，从简单到挑战。自己玩给 AI 看，或让它自动练。</p>
       </div>
 
     </div>
@@ -84,12 +84,6 @@
           <section id="loss" hidden><strong>动作误差</strong>　<span id="preLoss"></span> → <b id="postLoss"></b>
           <p class="caption">数字越小，在这些示范上就越像你。</p></section>
         </div>
-        <div id="matchPanel" hidden>
-          <h3>人机挑战</h3>
-          <div class="numbers"><b><small>我的均分</small><span id="matchPlayer">—</span></b><b><small>AI 均分</small><span id="matchAI">—</span></b></div>
-          <p id="duelScore" class="caption"></p>
-          <button class="soft" id="exitDuel">回到训练</button>
-        </div>
         <div id="tools">
           <div class="extras"><button id="versus" class="soft">和 AI 比一局</button><button id="peers" class="soft">同学赛</button></div>
           <div class="filing"><button id="keep" class="link">保存模型</button><button id="bring" class="link">载入模型</button><button id="freeLab" class="link">训练细节 ↗</button></div>
@@ -142,7 +136,7 @@
         <div id="resultBox" hidden></div>
         <button id="train" class="primary">训练 1 代</button>
         <button id="challengeMe" class="soft">和 AI 比一局</button>
-        <button id="race" class="dark">进入挑战赛　→</button>
+        <button id="race" class="dark">同学赛</button>
         <div class="filing"><button id="save" class="link">↓ 保存模型</button><button id="load" class="link">↑ 载入模型</button></div>
       </aside>
     </div>
@@ -166,19 +160,36 @@
     </div>
     <div class="remix"><div><h3>把它改成你的作品</h3><p id="idea"></p></div><button class="soft" id="remix">获取创作提示词 ↗</button></div>
   </section>
-  <section id="contest" hidden>
-    <div class="subhead"><button class="link" id="toLab">← 回到训练</button><div class="steps"><span>同学赛</span></div></div>
-    <div class="duelhead"><div><h2 id="raceTitle"></h2><p>同一道赛题有五场新挑战。双方使用相同场地，比五场平均分。</p></div>
-      <div class="actions"><label>赛题号 <input type="number" min="1" max="9999" value="8" id="code"></label><button id="peer" class="soft">导入同学模型</button><button id="battle" class="primary">开始比赛</button></div>
+  <section id="contest" tabindex="-1" aria-labelledby="raceTitle" hidden>
+    <div class="subhead">
+      <button class="link" id="toLab">← 回到训练</button>
+      <strong id="raceStage"></strong>
     </div>
-    <div id="rival"><span id="opponent"></span><button class="link" id="origin">换回初始选手</button></div>
+    <div class="duelhead">
+      <div><h2 id="raceTitle"></h2><p id="raceRule"></p></div>
+      <div class="actions"><button id="matchPause" class="soft" hidden>暂停</button><button id="battle" class="primary">开始比赛</button></div>
+    </div>
     <div class="duel">
-      <article><div class="versus"><b id="aName"></b><span id="aScore">—</span></div><div class="screen"><canvas id="sideA" width="960" height="540" aria-label="我的比赛画面"></canvas></div></article>
-      <article><div class="versus"><b id="bName"></b><span id="bScore">—</span></div><div class="screen"><canvas id="sideB" width="960" height="540" aria-label="对手比赛画面"></canvas></div></article>
+      <article>
+        <div class="versus"><b id="aName"></b><span id="aScore"></span></div>
+        <div class="screen">
+          <canvas id="sideA" width="960" height="540"></canvas>
+          <div id="cueA" class="cue" hidden></div>
+          <strong id="matchResult" class="verdict" hidden></strong>
+        </div>
+        <div class="pad" id="keysA"></div>
+      </article>
+      <article>
+        <div class="versus"><b id="bName"></b><span id="bScore"></span></div>
+        <div class="screen">
+          <canvas id="sideB" width="960" height="540"></canvas>
+          <div id="cueB" class="cue" aria-hidden="true" hidden></div>
+          <strong id="otherResult" class="verdict" hidden></strong>
+        </div>
+        <div class="pad" id="keysB"></div>
+      </article>
     </div>
-    <p class="guidebox" id="result" role="status"></p>
-    <div id="rounds"></div>
-    <p class="caption" id="replayHelp"></p>
+    <p id="matchNote" role="status"></p>
   </section>
 </main>
 <dialog id="dialog"><div class="panelTop"><h3 id="dialogTitle"></h3><button class="link close" aria-label="关闭">✕</button></div><div id="dialogBody"></div><div id="dialogButtons"></div></dialog>
@@ -190,6 +201,7 @@
 <script src="player.js"></script>
 <script src="session.js"></script>
 <script src="practice.js"></script>
+<script src="match.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

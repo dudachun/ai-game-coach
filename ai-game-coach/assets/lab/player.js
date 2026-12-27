@@ -131,5 +131,5 @@
     }
     return {seed,target,level,frames,score:s.score,success:won,detail};
   }
-  globalThis.Player={start,step,finish,level,hint:id=>tips[id]};
+  globalThis.Player={start,step,finish,controls,level,hint:id=>tips[id]};
 })();

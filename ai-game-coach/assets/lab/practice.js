@@ -45,10 +45,9 @@
       if(!retain){b.rows=[];b.counter=0;b.session=0}
     }
     function controls(){
-      const live=playing(),review=!!replayState,match=(round||done)?.mode==='duel';
-      const human=!auto&&!match;
+      const live=playing(),review=!!replayState;
+      const human=!auto;
       $('players').hidden=!human||!ball()||live;
-      $('modeTabs').hidden=match;
       for(const name of ['autoMode','handMode','two','solo','versus','peers','freeLab','bring'])$(name).disabled=live;
       $('autoMode').setAttribute('aria-pressed',auto);
       $('handMode').setAttribute('aria-pressed',!auto);
@@ -56,24 +55,22 @@
       $('solo').setAttribute('aria-pressed',!pair);
       $('humanScreen').classList.toggle('aim',human&&pair&&!review&&!paused&&!round?.turn);
       $('go').hidden=live;
-      $('go').textContent=match?'再比一局':auto?'开始自动训练':book.rows.length?'再玩一局':'开始游戏';
+      $('go').textContent=auto?'开始自动训练':book.rows.length?'再玩一局':'开始游戏';
       $('hold').hidden=$('finishRun').hidden=!live;
       $('finishRun').textContent=review?'结束回放':'结束本局';
       $('hold').textContent=paused?'继续':'暂停';
-      $('direction').hidden=review||auto&&!match;
+      $('direction').hidden=review||auto;
       for(const b of dirs)b.hidden=!directions[id].includes(arrows[b.dataset.key]);
       $('again').hidden=!latest||live||!human;
       $('again').textContent=latest?.compare?'再看对比':'再看回放';
       $('trail').hidden=!review;
-      $('instruction').textContent=match?'实色是你，蓝色影子是 AI。':auto?
+      $('instruction').textContent=auto?
         'AI 自己试，每 10 秒选出一代优胜者。':'你来玩，AI 学你的动作。';
-      $('route').hidden=match||review||(human&&!live&&book.rows.length>0);
-      $('autoReport').hidden=!auto||match;
+      $('route').hidden=review||(human&&!live&&book.rows.length>0);
+      $('autoReport').hidden=!auto;
       $('handReport').hidden=!human||!round;
       $('samples').hidden=!human||!!round||!book.rows.length;
-      $('matchPanel').hidden=!match;
-      $('exitDuel').hidden=live;
-      $('tools').hidden=live||match;
+      $('tools').hidden=live;
       $('learn').disabled=live||!selected(book).length;
       $('autoMode').disabled=$('handMode').disabled=live;
       for(const node of $('samples').querySelectorAll('input,button:not(#learn)'))node.disabled=live;
@@ -88,7 +85,6 @@
         el.querySelector('b').textContent=i+1<n?'✓':'0'+(i+1);
       });
       if(round)caption(info.hint,round.mode==='auto'?'半透明的是其他 AI。最后用同一题比较新旧模型。':
-        round.mode==='duel'?'小关结束后比较两边的均分。比赛不会改变训练记录。':
         pair?'一人用鼠标连续出球，另一人用方向键接。随时可以换手。':Player.hint(id));
     }
     function updateClock(ms){
@@ -112,7 +108,7 @@
       }else caption(Player.hint(id),'失误了可以接着玩。结束后挑选想教给 AI 的示范。');
       data();controls();
     }
-    function open(t,name,challenge=false){
+    function open(t,name){
       show('studio');team=t;id=t.id;g=t.game;
       if(!books.has(id))books.set(id,{rows:[],counter:0,session:0,auto:false,pair:false});
       book=books.get(id);auto=book.auto;pair=book.pair;
@@ -124,7 +120,6 @@
         item.querySelector('strong').textContent=info.name;item.querySelector('p').textContent=info.hint;return item;
       }));
       ready();
-      if(challenge)begin('duel');
     }
     $('solo').onclick=()=>{book.pair=pair=false;ready()};
     $('two').onclick=()=>{book.pair=pair=true;ready()};
@@ -235,36 +230,24 @@
       $('humanScore').textContent='第 '+(team.generation+1)+' 代 · '+(wave.part===3?'同题复测':'试练 '+(wave.part+1)+' / 3');
       banner(wave.part===3?'选出 '+wave.best.id+' 号，与上一代比一比':'');
     }
-    function averages(){
-      const count=round.results.length;
-      return round.points.map(sum=>count?fmt(sum/count):'—');
-    }
     function drawRound(){
       if(round.level!==level){drag=null;levelInfo(round.level)}
       updateClock(round.elapsed);
       if(round.mode==='auto'){drawAuto();return}
-      const r=round.turn||round.last?.run,b=round.ai,match=round.mode==='duel';
-      const waiting=pair&&!match&&!round.turn;
+      const r=round.turn||round.last?.run;
+      const waiting=pair&&!round.turn;
       $('humanScreen').classList.toggle('aim',waiting&&!paused);
-      if(match){
-        [$('matchPlayer').textContent,$('matchAI').textContent]=averages();
-        $('duelScore').textContent='双方已完成 '+round.results.length+' 次挑战。';
-      }else{
-        $('segments').textContent='已录下 '+round.results.length+' 段示范';
-        $('moves').textContent=(round.moves+(round.turn?.frames.length||0))+' 条动作 · '+(ball()?'接住 '+round.success+' 球':'完成 '+round.success+' 次挑战');
-      }
+      $('segments').textContent='已录下 '+round.results.length+' 段示范';
+      $('moves').textContent=(round.moves+(round.turn?.frames.length||0))+' 条动作 · '+(ball()?'接住 '+round.success+' 球':'完成 '+round.success+' 次挑战');
       if(drag!==null)return;
       if(!r){
         paint(canvas,g,Player.start(id,{seed:731,level}).s);
         $('humanScore').textContent='等待出球';banner('请同桌用鼠标出球');return;
       }
-      const aiOnly=b&&r.s.done&&!b.s.done;
-      paint(canvas,g,aiOnly?b.s:r.s);
-      if(b&&!aiOnly&&!b.s.done)shadow(b.s);
-      $('humanScore').textContent=aiOnly?'AI 继续挑战':match?'我 '+fmt(r.s.score)+' · AI '+fmt(b.s.score):
-        ball()?'接住 '+round.success+' 球':r.s.detail;
+      paint(canvas,g,r.s);
+      $('humanScore').textContent=ball()?'接住 '+round.success+' 球':r.s.detail;
       if(waiting)banner(describe(round.last.item)+'　·　点击再发球');
-      else if(!round.turn)banner(match?'下一题':ball()?describe(round.last.item):round.last.item.success?'完成！继续挑战':'再试一次');
+      else if(!round.turn)banner(ball()?describe(round.last.item):round.last.item.success?'完成！继续挑战':'再试一次');
       else banner('');
     }
     function end(){
@@ -278,13 +261,6 @@
         autoReport('本局已练 '+n+' 代。均分来自相同的三场测试。');
         banner('本局练了 '+n+' 代');
         caption('练习均分从 '+fmt(result.startScore)+' 变为 '+fmt(team.best.score)+' 分。','换一道新题，看看你的 AI 能不能应对。');
-      }else if(mode==='duel'){
-        const n=results.length;
-        const [me,ai]=result.points.map(v=>n?fmt(v/n):0);
-        banner(n?'我 '+me+' 分　AI '+ai+' 分':'没有完整的对局');
-        caption(!n?'再挑战一次吧。':me===ai?'这次打平！':me>ai?'你赢了！':'AI 领先！','只比较双方都完成的挑战，比赛不会加入训练。');
-        $('matchPlayer').textContent=n?me:'—';$('matchAI').textContent=n?ai:'—';
-        $('duelScore').textContent='双方共完成 '+n+' 次挑战。';
       }else{
         if(results.length){
           // A complete segment is easier to interpret than the last second before the bell.
@@ -391,7 +367,7 @@
       if(paused)banner('已暂停');else banner('');
     }
     $('hold').onclick=toggle;
-    $('go').onclick=()=>begin(done?.mode==='duel'?'duel':auto?'auto':'hand');
+    $('go').onclick=()=>begin(auto?'auto':'hand');
     $('finishRun').onclick=()=>replayState?endReplay():end();
     $('again').onclick=()=>{if(latest)replay(latest.row,latest.compare)};
     $('learn').onclick=()=>{
@@ -404,8 +380,6 @@
       $('loss').hidden=false;
       replay(rows.findLast(r=>!r.partial)||rows.at(-1),true);
     };
-    $('versus').onclick=()=>begin('duel');
-    $('exitDuel').onclick=ready;
     $('freeLab').onclick=()=>openLab();
     $('keep').onclick=()=>$('save').click();
     function input(code,down){
@@ -437,7 +411,7 @@
       const p=aim(e);paint(canvas,g,g.challenge.create(p));g.challenge.guide(ctx,p);banner('松手出球');
     }
     canvas.onpointerdown=e=>{
-      if(e.button!==0||!pair||auto||replayState||paused||round?.turn||round?.mode==='duel'||done?.mode==='duel'||drag!==null)return;
+      if(e.button!==0||!pair||auto||replayState||paused||round?.turn||drag!==null)return;
       e.preventDefault();drag=e.pointerId;canvas.setPointerCapture(drag);aimAt(e);
     };
     canvas.onpointermove=e=>{if(drag===e.pointerId)aimAt(e)};

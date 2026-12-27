@@ -10,7 +10,7 @@ button:disabled,select:disabled{opacity:.43;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #37789b;outline-offset:3px}
 button:active:not(:disabled){transform:translateY(1px)}
 header{border-bottom:1px solid var(--line)}
-.top,.brand,.hero,.steps,.subhead,.heading,.transport,.panelTop,.stats,.controls,.filing,.brain,.remix,.duelhead,.actions,.versus,#rival,#dialogButtons{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top,.brand,.hero,.steps,.subhead,.heading,.transport,.panelTop,.stats,.controls,.filing,.brain,.remix,.duelhead,.actions,.versus,#dialogButtons{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .top{height:74px}
 .brand{gap:10px;text-align:left;font-size:18px;line-height:1.25;letter-spacing:.12em;font-weight:800}
 .brand small{display:block;font-size:8px;letter-spacing:.095em;color:var(--muted);margin-top:3px}
@@ -83,15 +83,6 @@ select,input{background:var(--white);border:1px solid var(--line);border-radius:
 .fields select{display:block;width:100%;margin-top:4px;color:var(--ink)}
 .remix{padding:5px 4px 18px}.remix p,.duelhead p{margin-top:6px;font-size:15px}
 .duelhead,.actions,.remix{flex-wrap:wrap}
-.actions input{width:88px}.actions label{font-size:14px}
-#rival{margin:20px 0 8px;font-size:14px;color:var(--muted);justify-content:flex-start}
-.duel{margin-top:5px}
-.versus{margin-bottom:8px}.versus span{color:var(--clay);font-size:21px;font-weight:720}
-#result{font-weight:650;color:var(--ink)}
-#rounds{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0 10px}
-#rounds button{font-size:14px;padding:11px 4px;background:var(--white);border:1px solid var(--line);border-radius:10px}
-#rounds strong{display:block;margin-top:2px}
-#rounds .chosen{border-color:var(--clay);color:var(--clay);box-shadow:inset 0 0 0 1px var(--clay)}
 dialog{max-width:min(500px,92vw);width:100%;color:var(--ink);box-shadow:0 14px 65px #2222}
 dialog::backdrop{background:#26221e73;backdrop-filter:blur(4px)}
 #dialogBody{white-space:pre-line;margin:16px 0;color:#5e554d;font-size:15px;line-height:1.8}
@@ -101,7 +92,7 @@ textarea{display:block;width:100%;min-height:125px;background:var(--paper);borde
 @media(min-width:1050px) and (max-height:820px){.hero{padding:20px 0}.top{height:60px}.card canvas{aspect-ratio:2.55}.card .copy{padding-top:10px;padding-bottom:10px}h1{font-size:40px}.subhead{padding:12px 0}.panel{gap:12px}}
 @media(max-width:980px){.wrap{padding:0 22px}.hero .steps{display:none}#cards{gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}.training{gap:16px}.panel,.inset{padding:16px}.stats{gap:17%}.brain>div{font-size:12px}.controls .soft{padding:10px}.controls .primary{padding:10px 7px}.transport{gap:6px}}
 @media(max-width:800px){.training,.shelf{grid-template-columns:1fr}.panel{gap:12px}#trend{max-height:72px}.panel .stats{justify-content:space-between}.shelf{margin:14px 0}.subhead{padding:13px 0}}
-@media(max-width:600px){.wrap{padding:0 16px}.top{height:62px}.brand{font-size:15px;gap:6px}.brand img{width:26px;height:26px}.brand small{font-size:7px}.course{font-size:12px;padding:0}.course span{margin:0 2px}.link{font-size:13px}.hero{padding:22px 0 18px}.hero p:not(.kicker){font-size:14px}.steps{gap:7px;font-size:12px}#cards{gap:14px 10px}.card canvas{aspect-ratio:1.58}.card .copy{padding:9px 10px 12px;min-height:96px}.card .copy strong{font-size:16px}.card .copy small{font-size:12px}.card .copy i{display:none}.card .num{font-size:10px;left:7px;top:7px;padding:1px 6px}h2{font-size:24px}.heading{gap:7px;margin-bottom:10px}.heading span{font-size:13px}.hud{inset:7px 7px auto}.hud span{font-size:11px;padding:3px 6px}.transport{flex-wrap:wrap}.transport button,.transport select{font-size:12px;padding:7px}.transport label{font-size:12px}.duel{gap:8px}.versus{display:block;font-size:13px}.versus span{display:block;font-size:18px}#rounds{grid-template-columns:repeat(3,1fr);gap:7px}#rounds button{font-size:12px}.actions{gap:8px;justify-content:flex-start}.actions button{font-size:13px;padding:9px}.actions input{width:70px}.remix{padding:10px 0}.stats b{font-size:32px}}
+@media(max-width:600px){.wrap{padding:0 16px}.top{height:62px}.brand{font-size:15px;gap:6px}.brand img{width:26px;height:26px}.brand small{font-size:7px}.course{font-size:12px;padding:0}.course span{margin:0 2px}.link{font-size:13px}.hero{padding:22px 0 18px}.hero p:not(.kicker){font-size:14px}.steps{gap:7px;font-size:12px}#cards{gap:14px 10px}.card canvas{aspect-ratio:1.58}.card .copy{padding:9px 10px 12px;min-height:96px}.card .copy strong{font-size:16px}.card .copy small{font-size:12px}.card .copy i{display:none}.card .num{font-size:10px;left:7px;top:7px;padding:1px 6px}h2{font-size:24px}.heading{gap:7px;margin-bottom:10px}.heading span{font-size:13px}.hud{inset:7px 7px auto}.hud span{font-size:11px;padding:3px 6px}.transport{flex-wrap:wrap}.transport button,.transport select{font-size:12px;padding:7px}.transport label{font-size:12px}.duel{gap:8px}.actions{gap:8px;justify-content:flex-start}.actions button{font-size:13px;padding:9px}.remix{padding:10px 0}.stats b{font-size:32px}}
 @media(max-width:365px){.course{display:none}.fields{grid-template-columns:1fr}.top{gap:6px}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 
@@ -200,8 +191,6 @@ textarea{display:block;width:100%;min-height:125px;background:var(--paper);borde
 #trail{font-size:14px;background:var(--white);padding:8px 15px;margin-bottom:10px;border-radius:10px}
 #framePos{font-size:13px;color:var(--muted)}
 #seek{display:block;width:100%;padding:0;margin:8px 0;accent-color:var(--clay);cursor:ew-resize}
-#matchPanel .numbers{justify-content:flex-start;gap:20%}
-#matchPanel p{font-size:15px}
 @media(max-width:520px){#trail .panelTop{font-size:12px;gap:2px;flex-wrap:wrap}#framePos{font-size:12px}}
 
 #studio .subhead{padding:16px 0}
@@ -236,11 +225,9 @@ textarea{display:block;width:100%;min-height:125px;background:var(--paper);borde
 #samples #summary{margin:6px 0 9px;color:#695c52}
 #samples #summary b{font-size:19px}
 #samples #roundList{max-height:169px}
-#samples .primary,#matchPanel .soft{margin-top:12px;width:100%}
+#samples .primary{margin-top:12px;width:100%}
 #loss{font-size:14px;margin-top:12px}
 #loss b{color:#a2533f}
-#matchPanel .numbers{margin:16px 0}
-#matchPanel h3{font-size:22px}
 #gameBar .primary{font-size:16px;min-width:112px;padding:11px 18px}
 #finishRun{margin-left:auto}
 #dialogBody input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:var(--clay)}
@@ -276,4 +263,48 @@ textarea{display:block;width:100%;min-height:125px;background:var(--paper);borde
  #direction button{min-width:33px}
  #players button{padding:4px 6px}
  #timer{font-size:19px}
+}
+
+/* The two screens stay aligned so both players can watch the same play. */
+#contest:focus{outline:none}
+#raceStage{font-size:14px;color:var(--clay)}
+.duelhead{padding:5px 0 22px;border-bottom:1px solid var(--line)}
+.duelhead #battle,.duelhead #matchPause{min-width:135px}
+.duel{margin:20px 0 16px}
+.duel article{min-width:0}
+.versus{margin-bottom:11px;gap:6px;font-size:18px}
+.versus span{font-weight:700;font-size:17px;color:var(--clay)}
+#bScore{color:#20646b}
+.pad{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:14px 0 0;touch-action:none;user-select:none}
+.pad button{min-height:43px;min-width:56px;padding:0 12px;background:var(--white);border:1px solid #d4c7b5;box-shadow:0 2px 0 #d4c7b5;border-radius:9px;line-height:1;font-weight:680;font-size:18px;touch-action:none;-webkit-touch-callout:none}
+.pad .down{background:var(--ink);color:white;border-color:var(--ink);box-shadow:none;transform:translateY(2px)}
+.modelNote{color:var(--muted);font-size:14px;text-align:center}
+#matchNote{border-top:1px solid var(--line);padding-top:17px;text-align:center;font-size:16px;color:var(--ink)}
+#contest[data-state=finished] #matchNote{font-weight:740;font-size:19px}
+.cue,.verdict{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;line-height:1.2;font-weight:780;color:white;background:#201d1a73;text-shadow:0 2px 8px #0007}
+#contest[data-state=countdown] .cue{font-size:68px}
+.verdict{inset:auto 0 0;padding:36px 4px 16px;font-size:34px;background:linear-gradient(transparent,#151b27dc 70%);text-shadow:0 2px 5px #10141888}
+.verdict[data-result=win]{color:#ffdf83}
+@media(max-width:840px){
+ .duel{gap:14px}.versus,.versus span{font-size:15px}
+ .pad{gap:5px}.pad button{min-width:42px;padding:0 8px;font-size:16px}
+ .duelhead #battle,.duelhead #matchPause{min-width:102px}
+}
+@media(max-width:650px){
+ .duel{gap:8px;margin:15px 0 14px}
+ .duelhead{padding:0 0 14px;align-items:start;gap:8px}
+ .duelhead>div:first-child{display:contents}
+ .duelhead h2{line-height:40px;font-size:20px}
+ .duelhead p{order:3;margin:0;font-size:14px}
+ .duelhead #battle,.duelhead #matchPause{min-width:76px;min-height:40px;font-size:14px;padding:7px 10px}
+ .versus{display:block;line-height:1.5;margin-bottom:6px}
+ .versus span{display:block;font-size:13px}
+ .duel .screen{border-radius:9px}
+ .cue,.verdict{font-size:18px}
+ #contest[data-state=countdown] .cue{font-size:38px}
+ .verdict{padding:15px 2px 6px}
+ .pad{gap:5px;margin-top:9px;flex-wrap:wrap}
+ .pad button{font-size:14px;padding:0 3px;width:41%;min-width:0;max-width:80px;min-height:41px}
+ .modelNote{font-size:13px}#matchNote{font-size:14px;padding-top:12px}
+ #contest[data-state=finished] #matchNote{font-size:16px}#raceStage{font-size:12px}
 }

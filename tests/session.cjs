@@ -46,9 +46,7 @@ for (const id of Coach.names){
   stopped.advance(300,input);stopped.end();stopped.end();
   assert.equal(stopped.results.length,1);
   assert(stopped.results[0].partial);
-  const duel=new Round(team,'duel');
-  duel.advance(LIFE,input);
-  assert(duel.results.length&&duel.results.every(r=>!r.partial));
+  assert.throws(()=>new Round(team,'duel'));
   assert.deepEqual(team.model(),trained);
-  console.log(id,clips.length,'clips, 3 stages, 18 generations, early stop and duel OK');
+  console.log(id,clips.length,'clips, 3 stages, 18 generations, early stop OK');
 }

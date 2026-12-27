@@ -48,12 +48,13 @@
 
   class Round {
     constructor(team,mode,{pair=false,seed=1,onSegment=()=>{},onGeneration=()=>{}}={}){
+      if(mode!=='hand'&&mode!=='auto')throw Error('请选择手动训练或自动训练。');
       this.team=team;this.mode=mode;this.pair=pair&&mode==='hand';
       this.elapsed=0;this.done=false;this.level=1;this.cooldown=0;this.carry=0;
       this.startGen=team.generation;this.startScore=team.best.score;
       this.results=[];this.onSegment=onSegment;this.onGeneration=onGeneration;
-      this.rng=GameRng(seed);this.turn=null;this.last=null;this.ai=null;
-      this.points=[0,0];this.success=0;this.moves=0;
+      this.rng=GameRng(seed);this.turn=null;this.last=null;
+      this.success=0;this.moves=0;
       this.startStage();
     }
     nextSeed(){return 5000+Math.floor(this.rng()*93000)}
@@ -66,7 +67,6 @@
     launch(target=null){
       if(this.done||this.turn||this.mode==='auto'||(this.pair&&!target))return;
       this.turn=Player.start(this.team.id,{seed:this.nextSeed(),level:this.level,target});
-      this.ai=this.mode==='duel'?bot(this.team.game,this.turn,this.team.best.w.slice(),this.team.disabled):null;
       this.last=null;this.carry=0;this.cooldown=0;
     }
     finishTurn(){
@@ -76,17 +76,11 @@
       if(!r.frames.length)return;
       const item=Player.finish(r);
       item.partial=!r.s.done;
-      this.last={run:r,ai:this.ai,item};
+      this.last={run:r,item};
       this.cooldown=this.pair?0:740;
-      if(this.mode==='duel'){
-        // Only compare completed tasks, so a timer cutoff never favors one side.
-        if(!r.s.done||!this.ai.s.done)return;
-        this.points[0]+=item.score;this.points[1]+=this.ai.s.score;
-      }else{
-        this.moves+=item.frames.length;
-        this.success+=Number(item.success);
-        this.onSegment(item);
-      }
+      this.moves+=item.frames.length;
+      this.success+=Number(item.success);
+      this.onSegment(item);
       this.results.push(item);
     }
     autoStep(dt){
@@ -108,13 +102,12 @@
         if(!dt)return;
         this.launch();
       }
-      const g=this.team.game,r=this.turn;
+      const r=this.turn;
       this.carry+=dt*Player.level(this.team.id,this.level).fps/1000;
       while(this.carry>=1){
         this.carry--;
         if(!r.s.done)Player.step(r,keys);
-        if(this.ai)aiStep(g,this.ai);
-        if(r.s.done&&(!this.ai||this.ai.s.done)){
+        if(r.s.done){
           this.finishTurn();break;
         }
       }
